@@ -31,7 +31,8 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .count{font-size:13px;color:var(--fg2);background:var(--card);border-radius:999px;padding:7px 13px}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0}
 .hc{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:none;animation:pop .35s both}
-.hc.one{border-radius:26px;overflow:hidden;background:var(--card);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.hc.one{border-radius:26px;overflow:hidden;background:var(--card)}
+.hc.one::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,255,255,.92);pointer-events:none}
 .hc img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .hc.one img{border-radius:inherit}
 .sc{position:absolute;width:76%;height:76%;border-radius:22px;overflow:hidden;background:var(--card);border:2px solid rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(0,0,0,.45)}
@@ -106,10 +107,11 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #memoBar{position:fixed;left:0;right:0;top:calc(var(--H,100%) - var(--kb,0px));transform:translateY(0);max-width:640px;margin:0 auto;background:#1c1c21;border-radius:26px 26px 0 0;padding:14px 18px 8px;z-index:29;visibility:hidden;transition:transform .3s cubic-bezier(.2,.9,.2,1),top .22s ease-out,visibility 0s .3s;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 #memoBar.on{transform:translateY(-100%);visibility:visible;transition:transform .3s cubic-bezier(.2,.9,.2,1),top .22s ease-out,visibility 0s}
 #memoBar:not(.kb){padding-bottom:calc(var(--sab) + 12px)}
+#memoBar.kb{top:calc(var(--H,100%) - var(--kb,0px) + 120px);padding-bottom:128px}
 #bIn{width:100%;font-size:19px;font-weight:600;background:none;border:0;padding:10px 54px 10px 2px;color:#fff;outline:0;-webkit-user-select:text;user-select:text;-webkit-appearance:none;border-radius:0}
 #bIn::placeholder{color:#55555d}
 #bCnt{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:13px;color:#6b6b73}
-#vBook{align-self:center;margin:-4px 0 30px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vBook{align-self:center;margin:-4px 0 56px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
 </style>
@@ -270,13 +272,24 @@ function byDay(){
   for(const p of sorted(false)){const d=sod(p.takenAt);if(!cur||cur.d!==d){cur={d,list:[]};groups.push(cur)}cur.list.push(p)}
   return groups;
 }
-// home: one card per day. A single photo is a plain card; several photos stack up, tilted, like a pile.
+// home: cards in two columns. A day with several photos is stacked ONLY when it lands in a slot:
+// row 1 left, row 3 right, row 6 left, row 10 right, ... (triangular rows, alternating sides).
+// Anywhere else its photos are shown one by one, like separate days.
+function stackSlot(k){
+  const row=Math.floor(k/2)+1,side=k%2; // side 0 = left, 1 = right
+  for(let n=1;;n++){const r=n*(n+1)/2;if(r>row)return false;if(r===row)return side===(n%2===1?0:1)}
+}
 function renderGallery(){
   const b=$('#gBody');
   if(!photos.length){b.innerHTML='';return}
-  b.innerHTML='<div class="hgrid">'+byDay().map(g=>{
-    const L=g.list.slice(0,3);
-    if(L.length===1)return `<button class="hc one" data-id="${L[0].id}"><img loading="lazy" src="${thumbUrl(L[0])}"></button>`;
+  const cells=[];
+  for(const g of byDay()){
+    if(g.list.length>1&&stackSlot(cells.length))cells.push({stack:g.list.slice(0,3)});
+    else for(const p of g.list)cells.push({one:p});
+  }
+  b.innerHTML='<div class="hgrid">'+cells.map(c=>{
+    if(c.one)return `<button class="hc one" data-id="${c.one.id}"><img loading="lazy" src="${thumbUrl(c.one)}"></button>`;
+    const L=c.stack;
     return `<button class="hc" data-id="${L[0].id}">`+L.map((p,i)=>`<span class="sc sc${L.length===2&&i===1?2:i}"><img loading="lazy" src="${thumbUrl(p)}"></span>`).reverse().join('')+'</button>';
   }).join('')+'</div>';
 }
@@ -381,12 +394,12 @@ function curve(){
   const sl=strip.scrollLeft,w=strip.clientWidth;
   for(let i=0;i<thEls.length;i++){
     const t=thEls[i],dx=i*STEP-sl;
-    if(Math.abs(dx)>w*.7){if(t._h!==1){t.style.visibility='hidden';t._h=1}continue}
+    if(Math.abs(dx)>STEP*2.9){if(t._h!==1){t.style.visibility='hidden';t._h=1}continue}
     if(t._h===1){t.style.visibility='';t._h=0}
     const a=Math.max(-1.25,Math.min(1.25,dx/R)),k=Math.cos(a),f=Math.max(0,1-Math.abs(dx)/STEP);
     // card sits on a drum: slides along the arc, recedes in depth, turns to face outward; the centred one pops forward
     t.style.transform=`translateX(${R*Math.sin(a)-dx}px) translateZ(${R*(k-1)+f*18}px) rotateY(${a*57.3}deg) scale(${1+.16*f})`;
-    t.style.opacity=Math.max(.3,k);
+    t.style.opacity=Math.max(.3,k)*Math.min(1,(STEP*3-Math.abs(dx))/STEP);
     t.style.filter=`brightness(${.55+.45*k})`;
   }
 }
