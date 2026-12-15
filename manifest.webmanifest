@@ -1,6 +1,6 @@
 {
-  "name": "Bookshot",
-  "short_name": "Bookshot",
+  "name": "Bound",
+  "short_name": "Bound",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

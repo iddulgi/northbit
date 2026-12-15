@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Bookshot</title>
+<title>Bound</title>
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bookshot">
+<meta name="apple-mobile-web-app-title" content="Bound">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 @font-face{font-family:"Inter Tight";src:url(fonts/inter-tight.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -39,6 +39,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .sc0{left:1%;bottom:1%;z-index:3}
 .sc1{right:1%;top:9%;transform:rotate(7deg);z-index:2}
 .sc2{left:11%;top:0;transform:rotate(-8deg);z-index:1}
+.hc.two .sc1{top:calc(9% - 6px)}
 @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 
 /* hero headline with pills */
@@ -52,12 +53,11 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .empty p{margin:0;font-size:14px}
 
 /* calendar */
-.dgroup{margin:0 0 26px}
+.dgroup{margin:0 0 34px}
 .dsec{font-size:15px;color:var(--fg2);margin:18px 2px 10px;font-weight:500}
 .dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dt{display:block;width:100%;aspect-ratio:1;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
 .dt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.ctitle .cm{color:var(--fg2);margin-left:6px}
 .ctitle{position:sticky;top:0;z-index:3;margin:0 -16px;padding:calc(var(--sat) + 14px) 18px 14px;font-size:30px;font-weight:700;letter-spacing:-.02em;font-family:"Inter Tight",-apple-system,sans-serif;background:linear-gradient(180deg,#000 72%,rgba(0,0,0,0))}
 #calendar{padding-top:0}
 .month{margin:0 0 26px}
@@ -275,11 +275,11 @@ function renderGallery(){
   b.innerHTML='<div class="hgrid">'+cells.map(c=>{
     if(c.one)return `<button class="hc one" data-id="${c.one.id}"><img loading="lazy" src="${thumbUrl(c.one)}"></button>`;
     const L=c.stack;
-    return `<button class="hc" data-id="${L[0].id}">`+L.map((p,i)=>`<span class="sc sc${i}"><img loading="lazy" src="${thumbUrl(p)}"></span>`).reverse().join('')+'</button>';
+    return `<button class="hc${L.length===2?' two':''}" data-id="${L[0].id}">`+L.map((p,i)=>`<span class="sc sc${i}"><img loading="lazy" src="${thumbUrl(p)}"></span>`).reverse().join('')+'</button>';
   }).join('')+'</div>';
 }
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function setCTitle(y,m){const t=$('#cTitle'),k=y+'-'+m;if(t.dataset.k===k)return;t.dataset.k=k;t.innerHTML=`${y} <span class="cm">${MON[m]}</span>`}
+function setCTitle(y,m){const t=$('#cTitle'),k=y+'-'+m;if(t.dataset.k===k)return;t.dataset.k=k;t.textContent=`${y}. ${MON[m]}`}
 function yearTitle(){
   const sc=$('#calendar'),t=$('#cTitle');if(sc.hidden&&t.dataset.k)return;
   const top=sc.getBoundingClientRect().top+t.offsetHeight,n=new Date();
@@ -288,7 +288,7 @@ function yearTitle(){
   setCTitle(y,m);
 }
 $('#calendar').addEventListener('scroll',yearTitle,{passive:true});
-const dayName=t=>{const n=sod(Date.now()),d=sod(t),dt=new Date(t);if(d===n)return'오늘';if(d===n-DAY)return'어제';return(dt.getMonth()+1)+'월 '+dt.getDate()+'일 '+WD[dt.getDay()]+'요일'};
+const dayName=t=>{const n=sod(Date.now()),d=sod(t),dt=new Date(t);if(d===n)return'오늘';if(d===n-DAY)return'어제';return dt.getFullYear()+'년 '+(dt.getMonth()+1)+'월 '+dt.getDate()+'일'};
 // calendar tab: photos grouped by day (newest first), the title shows the year being scrolled through
 function renderCalendar(){
   const b=$('#cBody');
