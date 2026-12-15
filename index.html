@@ -37,9 +37,9 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 
 /* hero headline with pills */
-.hero{font-size:28px;line-height:1.12;font-weight:700;letter-spacing:-.01em;margin:34px 2px 6px;color:var(--fg);font-family:"Inter Tight",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}
+.hero{font-size:28px;line-height:1.12;font-weight:700;letter-spacing:-.01em;margin:16px 2px 6px;color:var(--fg);font-family:"Inter Tight",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}
 .hero .pill{display:inline-block;color:#17130a;border-radius:999px;padding:3px 20px 3px;line-height:1.15;margin:4px 0;white-space:nowrap;font-weight:600;letter-spacing:-.005em}
-.hero .y{background:#f2d256;transform:rotate(-2.5deg)}.hero .p{background:#e8a4d6;transform:rotate(2deg);margin-top:8px}
+.hero .y{background:#7CC4FF;transform:rotate(-2.5deg)}.hero .p{background:#FF8466;transform:rotate(2deg);margin-top:8px}
 .hero .dot{margin-left:2px}
 /* empty */
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--fg2);min-height:55vh;gap:6px}
@@ -87,12 +87,12 @@ html[data-theme=light] #bookSheet{background:linear-gradient(180deg,rgba(255,255
 html[data-theme=light] #bIn{background:rgba(0,0,0,.06);color:#0c0c0e}
 html[data-theme=light] #bChips button{background:rgba(0,0,0,.06);color:#333}
 html[data-theme=light] .brow .opt{background:rgba(0,0,0,.06)}
-html[data-theme=light] .brow .opt.save{background:#f2d256}
+html[data-theme=light] .brow .opt.save{background:#7CC4FF}
 html[data-theme=light] #toast{background:#fff;color:#111;box-shadow:0 6px 20px rgba(0,0,0,.15)}
 #theme{position:absolute;top:calc(var(--sat) + 16px);right:18px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;z-index:6}
 #theme:active{transform:scale(.92)}
 /* viewer */
-#viewer{position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
+#viewer{color:#f2f2f4;position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
 #viewer.on{opacity:1;pointer-events:auto}
 #viewer .bar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sat) + 10px) 14px 8px;max-width:640px;width:100%;margin:0 auto}
 #viewer .bar button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
@@ -119,7 +119,7 @@ html[data-theme=light] #toast{background:#fff;color:#111;box-shadow:0 6px 20px r
 .brow{display:flex;gap:8px;margin-top:14px}
 .brow .opt{padding:16px;justify-content:center;font-size:16px;width:auto;flex:1}
 .brow .opt{background:rgba(255,255,255,.1)}
-.brow .save{background:#f2d256;color:#17130a;font-weight:700;flex:1.4}
+.brow .save{background:#7CC4FF;color:#17130a;font-weight:700;flex:1.4}
 #vBook{align-self:center;margin:-4px 0 6px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-80px);background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:.3s;z-index:40;white-space:nowrap}
 #toast.on{transform:translate(-50%,0)}
@@ -268,7 +268,7 @@ async function importFiles(files,fromCamera){
       const takenAt=fromCamera?Date.now():(await exifDate(f))||f.lastModified||Date.now();
       const full=await shrink(f,2400,.88),thumb=await thumbOf(full);
       const p={id:crypto.randomUUID(),takenAt,addedAt:Date.now(),sig:fromCamera?'cam'+Date.now()+Math.random():sig,blob:full,thumb};
-      await DB.put(p);photos.push({id:p.id,takenAt,sig:p.sig,thumb,book:''});newIds.push(p.id);added++;
+      await DB.put(p);photos.push({id:p.id,takenAt,sig:p.sig,thumb,book:'',full});newIds.push(p.id);added++;
     }catch(e){console.error(e)}
   }
   render();
@@ -339,8 +339,16 @@ async function show(i,force){
   $('#vTitle').textContent=(i+1)+' / '+vList.length;
   $('#vDateTxt').textContent=fullDate(p.takenAt);showBook();$('#vDateIn').value=inputDate(p.takenAt);
   $('#vImg').src=thumbUrl(p); // instant low-res, then the full image
-  const r=await DB.get(p.id);if(tok!==vTok||!r)return;
-  const u=URL.createObjectURL(r.blob);$('#vImg').src=u;if(vUrl)URL.revokeObjectURL(vUrl);vUrl=u;
+  // full image: use the in-memory copy for fresh imports, else read it from the DB; verify it decodes, retry once, else keep the thumbnail
+  for(let k=0;k<2;k++){
+    let blob=k===0&&p.full?p.full:null;
+    if(!blob){const r=await DB.get(p.id);if(r)blob=r.blob}
+    if(tok!==vTok)return;if(!blob)break;
+    const u=URL.createObjectURL(blob),im=new Image();im.src=u;
+    try{await im.decode()}catch(e){URL.revokeObjectURL(u);await new Promise(r=>setTimeout(r,250));if(tok!==vTok)return;continue}
+    if(tok!==vTok){URL.revokeObjectURL(u);return}
+    $('#vImg').src=u;if(vUrl)URL.revokeObjectURL(vUrl);vUrl=u;return;
+  }
 }
 const STEP=76,R=170; // card pitch (px) and drum radius
 function curve(){
