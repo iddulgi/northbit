@@ -29,10 +29,15 @@ svg{display:block}
 .top{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 14px}
 h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .count{font-size:13px;color:var(--fg2);background:var(--card);border-radius:999px;padding:7px 13px}
-.mason{display:flex;gap:2px;margin:20px -16px 0;align-items:flex-start}
-.mcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mt{display:block;width:100%;padding:0;background:var(--card);overflow:hidden;animation:pop .35s both}
-.mt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0}
+.hc{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:none;animation:pop .35s both}
+.hc.one{border-radius:26px;overflow:hidden;background:var(--card);box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.hc img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.hc.one img{border-radius:inherit}
+.sc{position:absolute;width:76%;height:76%;border-radius:22px;overflow:hidden;background:var(--card);border:2px solid rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.sc0{left:1%;bottom:1%;z-index:3}
+.sc1{right:1%;top:9%;transform:rotate(7deg);z-index:2}
+.sc2{left:11%;top:0;transform:rotate(-8deg);z-index:1}
 @keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 
 /* hero headline with pills */
@@ -48,9 +53,8 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 /* calendar */
 .dgroup{margin:0 0 6px}
 .dsec{font-size:15px;color:var(--fg2);margin:18px 2px 10px;font-weight:500}
-.dmason{display:flex;gap:6px;align-items:flex-start}
-.dcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.dt{display:block;width:100%;padding:0;border-radius:12px;background:var(--card);overflow:hidden}
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dt{display:block;width:100%;aspect-ratio:1;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
 .dt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .ctitle{position:sticky;top:0;z-index:3;margin:0 -16px;padding:calc(var(--sat) + 14px) 18px 14px;font-size:30px;font-weight:700;letter-spacing:-.02em;font-family:"Inter Tight",-apple-system,sans-serif;background:linear-gradient(180deg,#000 72%,rgba(0,0,0,0))}
 #calendar{padding-top:0}
@@ -232,8 +236,9 @@ async function shrink(file,max,q){
 }
 // thumbnail: 3:4 center crop so the grid is cheap to draw
 async function thumbOf(blob){
-  const bmp=await createImageBitmap(blob),ar=bmp.width/bmp.height,W=640,H=Math.min(1100,Math.round(W/ar)),c=document.createElement('canvas');c.width=W;c.height=H;
-  c.getContext('2d').drawImage(bmp,0,0,W,H);bmp.close();
+  const bmp=await createImageBitmap(blob),W=640,H=640,c=document.createElement('canvas');c.width=W;c.height=H;
+  const k=Math.max(W/bmp.width,H/bmp.height),w=bmp.width*k,h=bmp.height*k;
+  c.getContext('2d').drawImage(bmp,(W-w)/2,(H-h)/2,w,h);const ar=bmp.width/bmp.height;bmp.close();
   return{thumb:await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),ar};
 }
 async function importFiles(files,fromCamera){
@@ -260,13 +265,20 @@ function render(){
   $('#hero').innerHTML=`I have <span class="pill y">${n} ${n===1?'shot':'shots'}</span> of<br>reading moments<br>from <span class="pill p">${books} ${books===1?'book':'books'}</span><span class="dot">.</span>`;
   renderGallery();renderCalendar();
 }
+function byDay(){
+  const groups=[];let cur=null;
+  for(const p of sorted(false)){const d=sod(p.takenAt);if(!cur||cur.d!==d){cur={d,list:[]};groups.push(cur)}cur.list.push(p)}
+  return groups;
+}
+// home: one card per day. A single photo is a plain card; several photos stack up, tilted, like a pile.
 function renderGallery(){
   const b=$('#gBody');
   if(!photos.length){b.innerHTML='';return}
-  // two columns, newest first, each photo goes to the shorter column; photos keep their own ratio
-  const cols=[[],[]],hts=[0,0];
-  for(const p of sorted(false)){const k=hts[0]<=hts[1]?0:1;cols[k].push(p);hts[k]+=1/(p.ar||1)}
-  b.innerHTML='<div class="mason">'+cols.map(c=>'<div class="mcol">'+c.map(p=>`<button class="mt" data-id="${p.id}" style="aspect-ratio:${p.ar||1}"><img loading="lazy" src="${thumbUrl(p)}"></button>`).join('')+'</div>').join('')+'</div>';
+  b.innerHTML='<div class="hgrid">'+byDay().map(g=>{
+    const L=g.list.slice(0,3);
+    if(L.length===1)return `<button class="hc one" data-id="${L[0].id}"><img loading="lazy" src="${thumbUrl(L[0])}"></button>`;
+    return `<button class="hc" data-id="${L[0].id}">`+L.map((p,i)=>`<span class="sc sc${L.length===2&&i===1?2:i}"><img loading="lazy" src="${thumbUrl(p)}"></span>`).reverse().join('')+'</button>';
+  }).join('')+'</div>';
 }
 function yearTitle(){
   const sc=$('#calendar'),t=$('#cTitle');if(sc.hidden&&t.textContent)return;
@@ -281,13 +293,7 @@ const dayName=t=>{const n=sod(Date.now()),d=sod(t),dt=new Date(t);if(d===n)retur
 function renderCalendar(){
   const b=$('#cBody');
   if(!photos.length){b.innerHTML='';$('#cTitle').textContent=new Date().getFullYear();return}
-  const groups=[];let cur=null;
-  for(const p of sorted(false)){const d=sod(p.takenAt);if(!cur||cur.d!==d){cur={d,list:[]};groups.push(cur)}cur.list.push(p)}
-  b.innerHTML=groups.map(g=>{
-    const cols=[[],[],[]],h=[0,0,0];
-    for(const p of g.list){let k=0;if(h[1]<h[k])k=1;if(h[2]<h[k])k=2;cols[k].push(p);h[k]+=1/(p.ar||1)}
-    return `<div class="dgroup" data-y="${new Date(g.d).getFullYear()}"><div class="dsec">${dayName(g.d)}</div><div class="dmason">${cols.map(c=>'<div class="dcol">'+c.map(p=>`<button class="dt" data-id="${p.id}" style="aspect-ratio:${p.ar||1}"><img loading="lazy" src="${thumbUrl(p)}"></button>`).join('')+'</div>').join('')}</div></div>`;
-  }).join('');
+  b.innerHTML=byDay().map(g=>`<div class="dgroup" data-y="${new Date(g.d).getFullYear()}"><div class="dsec">${dayName(g.d)}</div><div class="dgrid">${g.list.map(p=>`<button class="dt" data-id="${p.id}"><img loading="lazy" src="${thumbUrl(p)}"></button>`).join('')}</div></div>`).join('');
   yearTitle();
 }
 
@@ -314,13 +320,12 @@ function openViewer(id){
 }
 // Big photo: images are decoded off-screen first, then cross-faded on top of the previous one, so nothing ever blinks or jumps.
 const frame=$('#frame');
-function fitFrame(ar){
-  if(!ar)return;
+function fitFrame(){
   const st=$('#stage'),cs=getComputedStyle(st);
   const sw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),sh=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-  const w=Math.min(sw,sh*ar,640);frame.style.width=w+'px';frame.style.height=(w/ar)+'px';
+  const w=Math.min(sw,sh,640);frame.style.width=w+'px';frame.style.height=w+'px';
 }
-addEventListener('resize',()=>{const p=vList[vIdx];if(p)fitFrame(p.ar)});
+addEventListener('resize',()=>{if(vList[vIdx])fitFrame()});
 async function layer(url,ms,tok){
   const im=new Image();im.decoding='async';im.src=url;
   try{await im.decode()}catch(e){return false}
@@ -358,15 +363,15 @@ async function show(i,force){
   vIdx=i;const p=vList[i];if(!p)return;const tok=++vTok;vPrev=i;
   $('#vTitle').textContent=(i+1)+' / '+vList.length;
   $('#vDateTxt').textContent=fullDate(p.takenAt);showBook();$('#vDateIn').value=inputDate(p.takenAt);
-  fitFrame(p.ar||1);
+  fitFrame();
   const hit=ready.get(p.id);
   if(hit){ // already decoded: show the sharp image straight away
-    fitFrame(p.ar);await layer(hit.url,force?0:140,tok);if(tok===vTok)preloadAround(tok);return;
+    fitFrame();await layer(hit.url,force?0:140,tok);if(tok===vTok)preloadAround(tok);return;
   }
   layer(thumbUrl(p),force?0:110,tok); // otherwise a quick low-res placeholder
   await new Promise(r=>setTimeout(r,force?0:120));if(tok!==vTok)return;
   const e=await loadFull(p);if(tok!==vTok||!e)return;
-  fitFrame(p.ar);
+  fitFrame();
   await layer(e.url,220,tok);
   if(tok===vTok)preloadAround(tok);
 }
@@ -480,26 +485,11 @@ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{unzoom();
 $('#bIn').addEventListener('blur',()=>setTimeout(()=>{scrollTo(0,0);unzoom()},50));
 $('#fLib').addEventListener('change',()=>setTimeout(()=>{scrollTo(0,0);unzoom();fit()},300));
 
-/* ---------- one-off: rebuild older thumbnails so they keep the photo's real ratio ---------- */
-async function migrate(){
-  const todo=photos.filter(p=>!p.ar);let n=0;
-  for(const p of todo){
-    try{
-      const r=await DB.get(p.id);if(!r||!r.blob)continue;
-      const {thumb,ar}=await thumbOf(r.blob);r.thumb=thumb;r.ar=ar;await DB.put(r);
-      p.thumb=thumb;p.ar=ar;urls.delete(p.id); // old object URL stays alive for any open view
-      if(++n%6===0)render();
-    }catch(e){console.error(e)}
-    await new Promise(r=>setTimeout(r,30));
-  }
-  if(n)render();
-}
-
 /* ---------- boot ---------- */
 (async()=>{
   await DB.open();
   photos=(await DB.all()).map(r=>({id:r.id,takenAt:r.takenAt,sig:r.sig,thumb:r.thumb,book:r.book||'',ar:r.ar||0}));
-  render();migrate();
+  render();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
