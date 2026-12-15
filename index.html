@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bookshot</title>
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -17,14 +17,14 @@
 @font-face{font-family:"Inter Tight";src:url(fonts/inter-tight.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--bg:#000;--fg:#f2f2f4;--fg2:#8d8d95;--fg3:#3a3a40;--card:#16161a;--accent:#f4c68a;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none}
-body{position:fixed;inset:0;overflow:hidden;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:var(--H,100%);background:var(--bg);color:var(--fg);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{position:fixed;top:0;left:0;right:0;height:var(--H,100%);overflow:hidden;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 svg{display:block}
 #app{position:absolute;inset:0;max-width:640px;margin:0 auto}
 
 /* screens */
-.screen{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 120px)}
+.screen{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 120px)}
 .screen[hidden]{display:none}
 .top{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 14px}
 h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
@@ -69,10 +69,10 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #tabs .tb:active,#tabs .add:active{transform:scale(.92)}
 #tabs .add{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:transform .15s}
 
-#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:20}
+#sheetBg{position:fixed;top:0;left:0;right:0;height:var(--H,100%);background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:20}
 #sheetBg.on{opacity:1;pointer-events:auto}
 /* viewer */
-#viewer{color:#f2f2f4;position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
+#viewer{color:#f2f2f4;position:fixed;top:0;left:0;right:0;height:var(--H,100%);background:#000;z-index:10;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
 #viewer.on{opacity:1;pointer-events:auto}
 #viewer .bar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sat) + 10px) 14px 8px;max-width:640px;width:100%;margin:0 auto}
 #viewer .bar button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:transform .15s}
@@ -101,8 +101,8 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .brow .opt{background:rgba(255,255,255,.1)}
 .brow .save{background:#7CC4FF;color:#17130a;font-weight:700;flex:1.4}
 #vBook{align-self:center;margin:-4px 0 6px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-80px);background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:.3s;z-index:40;white-space:nowrap}
-#toast.on{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
+#toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
 </style>
 </head>
 <body>
@@ -239,7 +239,7 @@ async function thumbOf(blob){
 async function importFiles(files,fromCamera){
   if(!files.length)return;
   let added=0,dup=0;const newIds=[];
-  toast(files.length>1?files.length+'장 저장 중…':'저장 중…',99999);
+  toast(files.length>1?files.length+'장 저장 중…':'저장 중…',30000);
   for(const f of files){
     const sig=f.name+'|'+f.size+'|'+f.lastModified;
     if(!fromCamera&&photos.some(p=>p.sig===sig)){dup++;continue}
@@ -413,6 +413,25 @@ $('#vBook').onclick=()=>{const p=vList[vIdx];if(p)askBook([p.id],p.book)};
 
 /* ---------- toast ---------- */
 let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+
+/* ---------- viewport: full screen height, no zoom ---------- */
+function fit(){
+  const land=innerWidth>innerHeight,sh=Math.max(screen.width,screen.height),sw=Math.min(screen.width,screen.height);
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  document.documentElement.style.setProperty('--H',(standalone?Math.max(innerHeight,land?sw:sh):innerHeight)+'px');
+}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('pageshow',()=>{fit();scrollTo(0,0)});
+['gesturestart','gesturechange','gestureend'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+// if a zoom ever sticks (e.g. after the photo picker or keyboard), snap back
+function unzoom(){
+  const vv=window.visualViewport;if(!vv||vv.scale<=1.01)return;
+  const m=document.querySelector('meta[name=viewport]'),c=m.content;m.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+  scrollTo(0,0);setTimeout(()=>{m.content=c},50);
+}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{unzoom();fit()});
+$('#bIn').addEventListener('blur',()=>setTimeout(()=>{scrollTo(0,0);unzoom()},50));
+$('#fLib').addEventListener('change',()=>setTimeout(()=>{scrollTo(0,0);unzoom();fit()},300));
 
 /* ---------- boot ---------- */
 (async()=>{
