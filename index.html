@@ -80,7 +80,8 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #vTitle{font-size:14px;font-weight:600}
 #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 22px;touch-action:pan-y}
 #stage .frame{width:100%;max-width:560px;aspect-ratio:1;border-radius:30px;overflow:hidden;background:var(--card)}
-#stage img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+#stage .frame{position:relative;transform:translateZ(0)}
+#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;will-change:opacity}
 #vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:14px 0 12px;align-self:center}
 #vDate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 #strip{height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
@@ -130,7 +131,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
     <span id="vTitle"></span>
     <button id="vDel" class="glass" aria-label="삭제"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ff6b5f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.6c0-.6.5-1.1 1.1-1.1h4.8c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M5.8 6.5l.8 12.3c.1 1.1 1 1.9 2.1 1.9h6.6c1.1 0 2-.8 2.1-1.9l.8-12.3"/><path d="M10 10.8v5.6M14 10.8v5.6"/></svg></button>
   </div>
-  <div id="stage"><div class="frame"><img id="vImg" alt=""></div></div>
+  <div id="stage"><div class="frame" id="frame"></div></div>
   <label id="vDate"><span id="vDateTxt"></span><input type="date" id="vDateIn"></label>
   <button id="vBook"></button>
   <div id="strip"></div>
@@ -312,24 +313,32 @@ function openViewer(id){
   thEls=[...strip.querySelectorAll('.th')];vPrev=vIdx;
   requestAnimationFrame(()=>{strip.scrollLeft=vIdx*STEP;curve();show(vIdx,true)});
 }
+// Big photo: images are decoded off-screen first, then cross-faded on top of the previous one, so nothing ever blinks or jumps.
+const frame=$('#frame');
+async function layer(url,ms,tok){
+  const im=new Image();im.decoding='async';im.src=url;
+  try{await im.decode()}catch(e){return false}
+  if(tok!==vTok)return false;
+  im.style.opacity=0;frame.appendChild(im);void im.offsetWidth;
+  im.style.transition=ms?`opacity ${ms}ms ease-out`:'none';im.style.opacity=1;
+  setTimeout(()=>{while(frame.firstChild&&frame.firstChild!==im)frame.removeChild(frame.firstChild)},ms+60);
+  return true;
+}
 async function show(i,force){
   if(i===vIdx&&!force&&vUrl)return;
-  vIdx=i;const p=vList[i];if(!p)return;const tok=++vTok;
+  vIdx=i;const p=vList[i];if(!p)return;const tok=++vTok;vPrev=i;
   $('#vTitle').textContent=(i+1)+' / '+vList.length;
   $('#vDateTxt').textContent=fullDate(p.takenAt);showBook();$('#vDateIn').value=inputDate(p.takenAt);
-  const dir=Math.sign(i-vPrev);vPrev=i;
-  $('#vImg').src=thumbUrl(p); // instant low-res, then the full image
-  if(!force&&dir)$('#vImg').animate([{opacity:.35,transform:`translateX(${dir*34}px) scale(.96)`},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
-  if(!force){await new Promise(r=>setTimeout(r,130));if(tok!==vTok)return}
-  // full image: use the in-memory copy for fresh imports, else read it from the DB; verify it decodes, retry once, else keep the thumbnail
+  layer(thumbUrl(p),force?0:110,tok); // instant low-res cross-fade
+  await new Promise(r=>setTimeout(r,force?0:160));if(tok!==vTok)return; // while flicking fast, skip the heavy full-size load
+  // full image: in-memory copy for fresh imports, else the DB; retry once; on failure keep the thumbnail
   for(let k=0;k<2;k++){
     let blob=k===0&&p.full?p.full:null;
     if(!blob){const r=await DB.get(p.id);if(r)blob=r.blob}
     if(tok!==vTok)return;if(!blob)break;
-    const u=URL.createObjectURL(blob),im=new Image();im.src=u;
-    try{await im.decode()}catch(e){URL.revokeObjectURL(u);await new Promise(r=>setTimeout(r,250));if(tok!==vTok)return;continue}
-    if(tok!==vTok){URL.revokeObjectURL(u);return}
-    $('#vImg').src=u;if(vUrl)URL.revokeObjectURL(vUrl);vUrl=u;return;
+    const u=URL.createObjectURL(blob);
+    if(await layer(u,220,tok)){const old=vUrl;vUrl=u;if(old)setTimeout(()=>URL.revokeObjectURL(old),800);return}
+    URL.revokeObjectURL(u);if(tok!==vTok)return;await new Promise(r=>setTimeout(r,250));
   }
 }
 const STEP=76,R=170; // card pitch (px) and drum radius
@@ -374,7 +383,7 @@ $('#stage').addEventListener('touchend',e=>{
   if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
   if(Math.abs(dx)>40)goTo(vIdx+(dx<0?1:-1));
 });
-function closeViewer(){$('#viewer').classList.remove('on');vTok++;setTimeout(()=>{if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}$('#vImg').removeAttribute('src')},260)}
+function closeViewer(){$('#viewer').classList.remove('on');vTok++;setTimeout(()=>{if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}frame.innerHTML=''},260)}
 $('#vClose').onclick=closeViewer;
 $('#vDel').onclick=async()=>{
   const p=vList[vIdx];if(!p||!confirm('이 사진을 삭제할까요?'))return;
