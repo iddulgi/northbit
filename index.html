@@ -466,6 +466,9 @@ $('#memoBg').onclick=saveBook;
 function showBook(){const p=vList[vIdx];if(p){const cur=photos.find(x=>x.id===p.id);p.book=cur?cur.book:p.book;$('#vBook').textContent=p.book||'제목'}}
 $('#vBook').onclick=()=>{const p=vList[vIdx];if(p)askBook([p.id],p.book)};
 
+/* ---------- toast ---------- */
+let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+
 /* ---------- viewport: full screen height, no zoom ---------- */
 function fit(){
   const land=innerWidth>innerHeight,sh=Math.max(screen.width,screen.height),sw=Math.min(screen.width,screen.height);
