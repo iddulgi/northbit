@@ -32,7 +32,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0}
 .hc{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:none;animation:pop .35s both}
 .hc.one{border-radius:26px;overflow:hidden;background:var(--card)}
-.hc.one::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,255,255,.2);pointer-events:none}
+.hc.one::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,255,255,.1);pointer-events:none}
 .hc img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .hc.one img{border-radius:inherit}
 .sc{position:absolute;width:76%;height:76%;border-radius:22px;overflow:hidden;background:var(--card);border:2px solid rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(0,0,0,.45)}
@@ -89,11 +89,11 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #viewer .bar button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:transform .15s}
 #viewer .bar button:active{transform:scale(.9)}
 #vTitle{font-size:14px;font-weight:600}
-#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 22px;touch-action:pan-y}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 22px;touch-action:pan-y}
 #stage .frame{width:0;height:0;border-radius:28px;overflow:hidden;background:var(--card);transition:width .22s ease,height .22s ease}
 #stage .frame{position:relative;transform:translateZ(0)}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;will-change:opacity}
-#vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:14px 0 12px;align-self:center;margin-bottom:6px}
+#vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:4px 14px;margin-top:10px;flex:none}
 #vDate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 #strip{height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
@@ -101,19 +101,6 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .th{flex:none;width:60px;height:60px;margin:0 5px;border-radius:15px;backface-visibility:hidden;overflow:hidden;background:var(--card);will-change:transform}
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 
-/* memo bar: docked right above the keyboard */
-#memoBg{position:fixed;top:0;left:0;right:0;height:var(--H,100%);background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:28}
-#memoBg.on{opacity:1;pointer-events:auto}
-#memoBar{position:fixed;left:0;right:0;top:calc(var(--H,100%) - var(--kb,0px));transform:translateY(0);max-width:640px;margin:0 auto;background:#1c1c21;border-radius:26px 26px 0 0;padding:14px 18px 8px;z-index:29;visibility:hidden;transition:transform .3s cubic-bezier(.2,.9,.2,1),top .22s ease-out,visibility 0s .3s;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
-#memoBar.on{transform:translateY(-100%);visibility:visible;transition:transform .3s cubic-bezier(.2,.9,.2,1),top .22s ease-out,visibility 0s}
-#memoBar:not(.kb){padding-bottom:calc(var(--sab) + 12px)}
-#memoBar.kb{top:calc(var(--H,100%) - var(--kb,0px) + 120px);padding-bottom:128px}
-#bIn{width:100%;font-size:19px;font-weight:600;background:none;border:0;padding:10px 54px 10px 2px;color:#fff;outline:0;-webkit-user-select:text;user-select:text;-webkit-appearance:none;border-radius:0}
-#bIn::placeholder{color:#55555d}
-div#bIn{white-space:nowrap;overflow-x:auto;min-height:49px;line-height:29px;scrollbar-width:none;-webkit-user-select:text;user-select:text}
-div#bIn:empty::before{content:attr(data-ph);color:#55555d}
-#bCnt{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:13px;color:#6b6b73}
-#vBook{align-self:center;margin:-4px 0 56px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
 </style>
@@ -143,16 +130,10 @@ div#bIn:empty::before{content:attr(data-ph);color:#55555d}
     <span id="vTitle"></span>
     <button id="vDel" class="glass" aria-label="삭제"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.6c0-.6.5-1.1 1.1-1.1h4.8c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M5.8 6.5l.8 12.3c.1 1.1 1 1.9 2.1 1.9h6.6c1.1 0 2-.8 2.1-1.9l.8-12.3"/><path d="M10 10.8v5.6M14 10.8v5.6"/></svg></button>
   </div>
-  <div id="stage"><div class="frame" id="frame"></div></div>
-  <label id="vDate"><span id="vDateTxt"></span><input type="date" id="vDateIn"></label>
-  <button id="vBook"></button>
+  <div id="stage"><div class="frame" id="frame"></div><label id="vDate"><span id="vDateTxt"></span><input type="date" id="vDateIn"></label></div>
   <div id="strip"></div>
 </div>
 
-<div id="memoBg"></div>
-<div id="memoBar">
-  <form id="mForm" action="#"><div class="inw" id="bWrap"><span id="bCnt">0 / 60</span></div></form>
-</div>
 <input type="file" id="fLib" accept="image/*" multiple hidden>
 <div id="toast"></div>
 
@@ -256,7 +237,7 @@ async function importFiles(files,fromCamera){
       const takenAt=fromCamera?Date.now():(await exifDate(f))||f.lastModified||Date.now();
       const full=await shrink(f,2400,.88),{thumb,ar}=await thumbOf(full);
       const p={id:crypto.randomUUID(),takenAt,addedAt:Date.now(),sig:fromCamera?'cam'+Date.now()+Math.random():sig,blob:full,thumb,ar};
-      await DB.put(p);photos.push({id:p.id,takenAt,sig:p.sig,thumb,book:'',full,ar});newIds.push(p.id);added++;
+      await DB.put(p);photos.push({id:p.id,takenAt,sig:p.sig,thumb,full,ar});newIds.push(p.id);added++;
     }catch(e){console.error(e)}
   }
   render();
@@ -265,8 +246,8 @@ async function importFiles(files,fromCamera){
 
 /* ---------- render ---------- */
 function render(){
-  const books=new Set(photos.filter(p=>p.book).map(p=>p.book)).size,n=photos.length;
-  $('#hero').innerHTML=`I have <span class="pill y">${n} ${n===1?'shot':'shots'}</span> of<br>reading moments<br>from <span class="pill p">${books} ${books===1?'book':'books'}</span><span class="dot">.</span>`;
+  const days=new Set(photos.map(p=>sod(p.takenAt))).size,n=photos.length;
+  $('#hero').innerHTML=`I have <span class="pill y">${n} ${n===1?'shot':'shots'}</span> of<br>reading moments<br>from <span class="pill p">${days} ${days===1?'day':'days'}</span><span class="dot">.</span>`;
   renderGallery();renderCalendar();
 }
 function byDay(){
@@ -337,7 +318,7 @@ function openViewer(id){
 const frame=$('#frame');
 function fitFrame(){
   const st=$('#stage'),cs=getComputedStyle(st);
-  const sw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),sh=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const sw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),sh=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-($('#vDate').offsetHeight+10);
   const w=Math.min(sw,sh,640);frame.style.width=w+'px';frame.style.height=w+'px';
 }
 addEventListener('resize',()=>{if(vList[vIdx])fitFrame()});
@@ -377,7 +358,7 @@ async function show(i,force){
   if(i===vIdx&&!force)return;
   vIdx=i;const p=vList[i];if(!p)return;const tok=++vTok;vPrev=i;
   $('#vTitle').textContent=(i+1)+' / '+vList.length;
-  $('#vDateTxt').textContent=fullDate(p.takenAt);showBook();$('#vDateIn').value=inputDate(p.takenAt);
+  $('#vDateTxt').textContent=fullDate(p.takenAt);$('#vDateIn').value=inputDate(p.takenAt);
   fitFrame();
   const hit=ready.get(p.id);
   if(hit){ // already decoded: show the sharp image straight away
@@ -396,12 +377,12 @@ function curve(){
   const sl=strip.scrollLeft,w=strip.clientWidth;
   for(let i=0;i<thEls.length;i++){
     const t=thEls[i],dx=i*STEP-sl;
-    if(Math.abs(dx)>STEP*2.9){if(t._h!==1){t.style.visibility='hidden';t._h=1}continue}
+    if(Math.abs(dx)>STEP*3.9){if(t._h!==1){t.style.visibility='hidden';t._h=1}continue}
     if(t._h===1){t.style.visibility='';t._h=0}
     const a=Math.max(-1.25,Math.min(1.25,dx/R)),k=Math.cos(a),f=Math.max(0,1-Math.abs(dx)/STEP);
     // card sits on a drum: slides along the arc, recedes in depth, turns to face outward; the centred one pops forward
     t.style.transform=`translateX(${R*Math.sin(a)-dx}px) translateZ(${R*(k-1)+f*18}px) rotateY(${a*57.3}deg) scale(${1+.16*f})`;
-    t.style.opacity=Math.max(.3,k)*Math.min(1,(STEP*3-Math.abs(dx))/STEP);
+    t.style.opacity=Math.max(.3,k)*Math.min(1,(STEP*4-Math.abs(dx))/STEP);
     t.style.filter=`brightness(${.55+.45*k})`;
   }
 }
@@ -449,55 +430,6 @@ $('#vDateIn').onchange=async e=>{
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!$('#viewer').classList.contains('on'))openViewer(b.dataset.id)});
 
-/* ---------- title (stored in the `book` field; the headline counts distinct titles as books) ---------- */
-let bookTargets=[];
-// Try to dodge iOS's own ▲▼✓ accessory bar: ?kb=ce (default, contenteditable) | ?kb=search | ?kb=input
-const KB=new URLSearchParams(location.search).get('kb')||'ce';
-const bIn=(()=>{
-  let el;
-  if(KB==='ce'){
-    el=document.createElement('div');el.contentEditable='plaintext-only';if(el.contentEditable!=='plaintext-only')el.contentEditable='true';
-    el.setAttribute('role','textbox');el.dataset.ph='제목';
-  }else{
-    el=document.createElement('input');el.type=KB==='search'?'search':'text';el.placeholder='제목';el.maxLength=60;
-  }
-  el.id='bIn';el.setAttribute('enterkeyhint','done');el.setAttribute('autocomplete','off');el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off');el.spellcheck=false;
-  $('#bWrap').prepend(el);return el;
-})();
-const bGet=()=>('value'in bIn?bIn.value:bIn.textContent).replace(/[\r\n]+/g,' ');
-const bSet=v=>{if('value'in bIn)bIn.value=v;else bIn.textContent=v};
-function cnt(){$('#bCnt').textContent=bGet().length+' / 60'}
-function askBook(ids,pre){
-  bookTargets=ids;bSet(pre||'');cnt();
-  $('#vDateIn').disabled=true; // no other text/date field on screen while typing
-  $('#memoBg').classList.add('on');$('#memoBar').classList.add('on');
-  bIn.focus({preventScroll:true}); // inside the tap, so iOS raises the keyboard right away
-}
-function closeBook(){
-  $('#memoBg').classList.remove('on');$('#memoBar').classList.remove('on','kb');bIn.blur();$('#vDateIn').disabled=false;
-  document.documentElement.style.setProperty('--kb','0px');
-}
-// keep the bar glued to the top of the keyboard
-function dock(){
-  const vv=window.visualViewport;if(!vv||!$('#memoBar').classList.contains('on'))return;
-  const H=parseFloat(document.documentElement.style.getPropertyValue('--H'))||innerHeight;
-  const kb=Math.max(0,Math.round(H-(vv.height+vv.offsetTop)));
-  document.documentElement.style.setProperty('--kb',kb+'px');$('#memoBar').classList.toggle('kb',kb>80);
-}
-if(window.visualViewport){visualViewport.addEventListener('resize',dock);visualViewport.addEventListener('scroll',dock)}
-bIn.addEventListener('focus',()=>{setTimeout(dock,50);setTimeout(dock,350)});
-bIn.addEventListener('input',()=>{if(bGet().length>60){bSet(bGet().slice(0,60))}cnt()});
-bIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBook()}});
-async function saveBook(){
-  const t=bGet().trim();closeBook();
-  for(const id of bookTargets){const r=await DB.get(id);if(!r)continue;r.book=t;await DB.put(r);const p=photos.find(x=>x.id===id);if(p)p.book=t}
-  render();if($('#viewer').classList.contains('on'))showBook();
-}
-$('#mForm').addEventListener('submit',e=>{e.preventDefault();saveBook()});
-$('#memoBg').onclick=saveBook;
-function showBook(){const p=vList[vIdx];if(p){const cur=photos.find(x=>x.id===p.id);p.book=cur?cur.book:p.book;$('#vBook').textContent=p.book||'제목'}}
-$('#vBook').onclick=()=>{const p=vList[vIdx];if(p)askBook([p.id],p.book)};
-
 /* ---------- toast ---------- */
 let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
 
@@ -517,13 +449,12 @@ function unzoom(){
   scrollTo(0,0);setTimeout(()=>{m.content=c},50);
 }
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{unzoom();fit()});
-bIn.addEventListener('blur',()=>setTimeout(()=>{scrollTo(0,0);unzoom()},50));
 $('#fLib').addEventListener('change',()=>setTimeout(()=>{scrollTo(0,0);unzoom();fit()},300));
 
 /* ---------- boot ---------- */
 (async()=>{
   await DB.open();
-  photos=(await DB.all()).map(r=>({id:r.id,takenAt:r.takenAt,sig:r.sig,thumb:r.thumb,book:r.book||'',ar:r.ar||0}));
+  photos=(await DB.all()).map(r=>({id:r.id,takenAt:r.takenAt,sig:r.sig,thumb:r.thumb,ar:r.ar||0}));
   render();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
