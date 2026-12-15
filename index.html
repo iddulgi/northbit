@@ -32,7 +32,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0}
 .hc{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:none;animation:pop .35s both}
 .hc.one{border-radius:26px;overflow:hidden;background:var(--card)}
-.hc.one::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,255,255,.92);pointer-events:none}
+.hc.one::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,255,255,.2);pointer-events:none}
 .hc img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .hc.one img{border-radius:inherit}
 .sc{position:absolute;width:76%;height:76%;border-radius:22px;overflow:hidden;background:var(--card);border:2px solid rgba(255,255,255,.92);box-shadow:0 6px 16px rgba(0,0,0,.45)}
@@ -110,6 +110,8 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #memoBar.kb{top:calc(var(--H,100%) - var(--kb,0px) + 120px);padding-bottom:128px}
 #bIn{width:100%;font-size:19px;font-weight:600;background:none;border:0;padding:10px 54px 10px 2px;color:#fff;outline:0;-webkit-user-select:text;user-select:text;-webkit-appearance:none;border-radius:0}
 #bIn::placeholder{color:#55555d}
+div#bIn{white-space:nowrap;overflow-x:auto;min-height:49px;line-height:29px;scrollbar-width:none;-webkit-user-select:text;user-select:text}
+div#bIn:empty::before{content:attr(data-ph);color:#55555d}
 #bCnt{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:13px;color:#6b6b73}
 #vBook{align-self:center;margin:-4px 0 56px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
@@ -149,7 +151,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 
 <div id="memoBg"></div>
 <div id="memoBar">
-  <form id="mForm" action="#"><div class="inw"><input id="bIn" type="text" placeholder="제목" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="done"><span id="bCnt">0 / 60</span></div></form>
+  <form id="mForm" action="#"><div class="inw" id="bWrap"><span id="bCnt">0 / 60</span></div></form>
 </div>
 <input type="file" id="fLib" accept="image/*" multiple hidden>
 <div id="toast"></div>
@@ -449,14 +451,30 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b
 
 /* ---------- title (stored in the `book` field; the headline counts distinct titles as books) ---------- */
 let bookTargets=[];
-function cnt(){$('#bCnt').textContent=$('#bIn').value.length+' / 60'}
+// Try to dodge iOS's own ▲▼✓ accessory bar: ?kb=ce (default, contenteditable) | ?kb=search | ?kb=input
+const KB=new URLSearchParams(location.search).get('kb')||'ce';
+const bIn=(()=>{
+  let el;
+  if(KB==='ce'){
+    el=document.createElement('div');el.contentEditable='plaintext-only';if(el.contentEditable!=='plaintext-only')el.contentEditable='true';
+    el.setAttribute('role','textbox');el.dataset.ph='제목';
+  }else{
+    el=document.createElement('input');el.type=KB==='search'?'search':'text';el.placeholder='제목';el.maxLength=60;
+  }
+  el.id='bIn';el.setAttribute('enterkeyhint','done');el.setAttribute('autocomplete','off');el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off');el.spellcheck=false;
+  $('#bWrap').prepend(el);return el;
+})();
+const bGet=()=>('value'in bIn?bIn.value:bIn.textContent).replace(/[\r\n]+/g,' ');
+const bSet=v=>{if('value'in bIn)bIn.value=v;else bIn.textContent=v};
+function cnt(){$('#bCnt').textContent=bGet().length+' / 60'}
 function askBook(ids,pre){
-  bookTargets=ids;$('#bIn').value=pre||'';cnt();
+  bookTargets=ids;bSet(pre||'');cnt();
+  $('#vDateIn').disabled=true; // no other text/date field on screen while typing
   $('#memoBg').classList.add('on');$('#memoBar').classList.add('on');
-  $('#bIn').focus({preventScroll:true}); // inside the tap, so iOS raises the keyboard right away
+  bIn.focus({preventScroll:true}); // inside the tap, so iOS raises the keyboard right away
 }
 function closeBook(){
-  $('#memoBg').classList.remove('on');$('#memoBar').classList.remove('on','kb');$('#bIn').blur();
+  $('#memoBg').classList.remove('on');$('#memoBar').classList.remove('on','kb');bIn.blur();$('#vDateIn').disabled=false;
   document.documentElement.style.setProperty('--kb','0px');
 }
 // keep the bar glued to the top of the keyboard
@@ -467,10 +485,11 @@ function dock(){
   document.documentElement.style.setProperty('--kb',kb+'px');$('#memoBar').classList.toggle('kb',kb>80);
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',dock);visualViewport.addEventListener('scroll',dock)}
-$('#bIn').addEventListener('focus',()=>{setTimeout(dock,50);setTimeout(dock,350)});
-$('#bIn').addEventListener('input',cnt);
+bIn.addEventListener('focus',()=>{setTimeout(dock,50);setTimeout(dock,350)});
+bIn.addEventListener('input',()=>{if(bGet().length>60){bSet(bGet().slice(0,60))}cnt()});
+bIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBook()}});
 async function saveBook(){
-  const t=$('#bIn').value.trim();closeBook();
+  const t=bGet().trim();closeBook();
   for(const id of bookTargets){const r=await DB.get(id);if(!r)continue;r.book=t;await DB.put(r);const p=photos.find(x=>x.id===id);if(p)p.book=t}
   render();if($('#viewer').classList.contains('on'))showBook();
 }
@@ -498,7 +517,7 @@ function unzoom(){
   scrollTo(0,0);setTimeout(()=>{m.content=c},50);
 }
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{unzoom();fit()});
-$('#bIn').addEventListener('blur',()=>setTimeout(()=>{scrollTo(0,0);unzoom()},50));
+bIn.addEventListener('blur',()=>setTimeout(()=>{scrollTo(0,0);unzoom()},50));
 $('#fLib').addEventListener('change',()=>setTimeout(()=>{scrollTo(0,0);unzoom();fit()},300));
 
 /* ---------- boot ---------- */
