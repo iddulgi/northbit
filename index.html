@@ -69,8 +69,6 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #tabs .tb:active,#tabs .add:active{transform:scale(.92)}
 #tabs .add{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:transform .15s}
 
-#sheetBg{position:fixed;top:0;left:0;right:0;height:var(--H,100%);background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:20}
-#sheetBg.on{opacity:1;pointer-events:auto}
 /* viewer */
 #viewer{color:#f2f2f4;position:fixed;top:0;left:0;right:0;height:var(--H,100%);background:#000;z-index:10;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s}
 #viewer.on{opacity:1;pointer-events:auto}
@@ -82,26 +80,34 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #stage .frame{width:100%;max-width:560px;aspect-ratio:1;border-radius:30px;overflow:hidden;background:var(--card)}
 #stage .frame{position:relative;transform:translateZ(0)}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;will-change:opacity}
-#vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:14px 0 12px;align-self:center}
+#vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:14px 0 12px;align-self:center;margin-bottom:6px}
 #vDate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 #strip{height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
-#strip .pad{flex:none;width:calc(50% - 38px)}
-.th{flex:none;width:66px;height:66px;margin:0 5px;border-radius:16px;backface-visibility:hidden;overflow:hidden;background:var(--card);will-change:transform}
+#strip .pad{flex:none;width:calc(50% - 35px)}
+.th{flex:none;width:60px;height:60px;margin:0 5px;border-radius:15px;backface-visibility:hidden;overflow:hidden;background:var(--card);will-change:transform}
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 
-#bookSheet{position:fixed;left:50%;top:max(14vh,calc(var(--sat) + 40px));width:min(90%,380px);border-radius:34px;padding:22px 18px 16px;background:linear-gradient(180deg,rgba(70,70,78,.66),rgba(40,40,46,.62));-webkit-backdrop-filter:blur(34px) saturate(1.9);backdrop-filter:blur(34px) saturate(1.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 .5px rgba(255,255,255,.14),0 24px 60px rgba(0,0,0,.55);transform:translate(-50%,10px) scale(.92);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,1.1,.3,1),opacity .2s;z-index:22}
-#bookSheet.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-#bookSheet .bt{font-size:20px;font-weight:700;margin-bottom:14px}
-#bIn{width:100%;font-size:17px;background:rgba(255,255,255,.12);border:0;border-radius:16px;padding:15px 16px;color:#fff;outline:0;-webkit-user-select:text;user-select:text}
-#bChips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
-#bChips button{background:rgba(255,255,255,.12);border-radius:999px;padding:8px 14px;font-size:14px;color:#cfcfd6;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#bChips button:active{background:#3a3a42}
-.brow{display:flex;gap:8px;margin-top:14px}
-.brow .opt{padding:16px;justify-content:center;font-size:16px;width:auto;flex:1}
-.brow .opt{background:rgba(255,255,255,.1)}
-.brow .save{background:#7CC4FF;color:#17130a;font-weight:700;flex:1.4}
-#vBook{align-self:center;margin:-4px 0 6px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* memo bar: docked right above the keyboard */
+#memoBg{position:fixed;top:0;left:0;right:0;height:var(--H,100%);background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:28}
+#memoBg.on{opacity:1;pointer-events:auto}
+#memoBar{position:fixed;left:0;right:0;top:calc(var(--H,100%) - var(--kb,0px));transform:translateY(0);max-width:640px;margin:0 auto;background:#1c1c21;border-radius:26px 26px 0 0;padding:6px 16px 12px;z-index:29;transition:transform .3s cubic-bezier(.2,.9,.2,1),top .22s ease-out;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#memoBar.on{transform:translateY(-100%)}
+#memoBar:not(.kb){padding-bottom:calc(var(--sab) + 12px)}
+#memoBar .mh{display:flex;justify-content:space-between;align-items:center;height:44px}
+#memoBar .mh button{font-size:16px;padding:8px 6px;color:var(--fg2)}
+#memoBar .mh #bSave{color:#7CC4FF;font-weight:700}
+#memoBar .mh b{font-size:16px;font-weight:600}
+#memoBar .inw{position:relative}
+#bIn{width:100%;font-size:18px;font-weight:600;background:none;border:0;padding:10px 54px 10px 2px;color:#fff;outline:0;-webkit-user-select:text;user-select:text;-webkit-appearance:none;border-radius:0}
+#bIn::placeholder{color:#55555d}
+#bCnt{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:13px;color:#6b6b73}
+#bChips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+#bChips::-webkit-scrollbar{display:none}
+#bChips:empty{display:none}
+#bChips button{flex:none;background:rgba(255,255,255,.1);border-radius:999px;padding:8px 14px;font-size:14px;color:#cfcfd6;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bChips button:active{background:rgba(255,255,255,.2)}
+#vBook{align-self:center;margin:-4px 0 30px;font-size:13px;color:var(--fg2);background:#16161a;border-radius:999px;padding:6px 14px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
 </style>
@@ -129,7 +135,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
   <div class="bar">
     <button id="vClose" class="glass" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <span id="vTitle"></span>
-    <button id="vDel" class="glass" aria-label="삭제"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ff6b5f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.6c0-.6.5-1.1 1.1-1.1h4.8c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M5.8 6.5l.8 12.3c.1 1.1 1 1.9 2.1 1.9h6.6c1.1 0 2-.8 2.1-1.9l.8-12.3"/><path d="M10 10.8v5.6M14 10.8v5.6"/></svg></button>
+    <button id="vDel" class="glass" aria-label="삭제"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.6c0-.6.5-1.1 1.1-1.1h4.8c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M5.8 6.5l.8 12.3c.1 1.1 1 1.9 2.1 1.9h6.6c1.1 0 2-.8 2.1-1.9l.8-12.3"/><path d="M10 10.8v5.6M14 10.8v5.6"/></svg></button>
   </div>
   <div id="stage"><div class="frame" id="frame"></div></div>
   <label id="vDate"><span id="vDateTxt"></span><input type="date" id="vDateIn"></label>
@@ -137,12 +143,11 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
   <div id="strip"></div>
 </div>
 
-<div id="sheetBg"></div>
-<div id="bookSheet">
-  <div class="bt">어떤 책인가요?</div>
-  <input id="bIn" type="text" placeholder="책 제목" autocomplete="off" enterkeyhint="done">
+<div id="memoBg"></div>
+<div id="memoBar">
+  <div class="mh"><button id="mCancel">취소</button><b>메모</b><button id="bSave">저장</button></div>
+  <div class="inw"><input id="bIn" type="text" placeholder="메모" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="done"><span id="bCnt">0 / 60</span></div>
   <div id="bChips"></div>
-  <div class="brow"><button class="opt cancel" id="bSkip">건너뛰기</button><button class="opt save" id="bSave">저장</button></div>
 </div>
 <input type="file" id="fLib" accept="image/*" multiple hidden>
 <div id="toast"></div>
@@ -231,7 +236,7 @@ async function shrink(file,max,q){
 }
 // thumbnail: 3:4 center crop so the grid is cheap to draw
 async function thumbOf(blob){
-  const bmp=await createImageBitmap(blob),W=420,H=420,c=document.createElement('canvas');c.width=W;c.height=H;
+  const bmp=await createImageBitmap(blob),W=640,H=640,c=document.createElement('canvas');c.width=W;c.height=H;
   const s=Math.max(W/bmp.width,H/bmp.height),w=bmp.width*s,h=bmp.height*s;
   c.getContext('2d').drawImage(bmp,(W-w)/2,(H-h)/2,w,h);bmp.close();
   return new Promise(r=>c.toBlob(r,'image/jpeg',.8));
@@ -300,11 +305,10 @@ $('#tG').onclick=()=>tab('g');$('#tC').onclick=()=>tab('c');
 
 /* ---------- add: + opens the native iOS menu (Photo Library / Take Photo / Choose Files) ---------- */
 $('#tA').onclick=()=>$('#fLib').click();
-$('#sheetBg').onclick=closeBook;
 $('#fLib').onchange=e=>{importFiles([...e.target.files],false);e.target.value=''};
 
 /* ---------- viewer ---------- */
-let vList=[],vIdx=0,vUrl=null,vTok=0,scrollLock=false;
+let vList=[],vIdx=0,vTok=0;
 const strip=$('#strip');
 function openViewer(id){
   vList=sorted(true);vIdx=Math.max(0,vList.findIndex(p=>p.id===id));
@@ -324,36 +328,57 @@ async function layer(url,ms,tok){
   setTimeout(()=>{while(frame.firstChild&&frame.firstChild!==im)frame.removeChild(frame.firstChild)},ms+60);
   return true;
 }
+const ready=new Map(); // id -> {url,img}: decoded full-size images kept for the current photo and its neighbours
+async function loadFull(p){
+  let e=ready.get(p.id);if(e)return e;
+  let blob=p.full||null;
+  for(let k=0;k<2;k++){
+    if(!blob){const r=await DB.get(p.id);if(r)blob=r.blob}
+    if(!blob)return null;
+    const url=URL.createObjectURL(blob),img=new Image();img.decoding='async';img.src=url;
+    try{await img.decode();e={url,img};ready.set(p.id,e);return e}
+    catch(err){URL.revokeObjectURL(url);blob=null;await new Promise(r=>setTimeout(r,250))}
+  }
+  return null;
+}
+function trim(){ // keep only current +-2 decoded (memory)
+  const keep=new Set([-2,-1,0,1,2].map(d=>vList[vIdx+d]&&vList[vIdx+d].id));
+  for(const [id,e] of ready)if(!keep.has(id)){ready.delete(id);setTimeout(()=>URL.revokeObjectURL(e.url),900)}
+}
+async function preloadAround(tok){
+  for(const d of [1,-1,2,-2]){
+    if(tok!==vTok)return;const p=vList[vIdx+d];if(p)await loadFull(p);
+  }
+  if(tok===vTok)trim();
+}
 async function show(i,force){
-  if(i===vIdx&&!force&&vUrl)return;
+  if(i===vIdx&&!force)return;
   vIdx=i;const p=vList[i];if(!p)return;const tok=++vTok;vPrev=i;
   $('#vTitle').textContent=(i+1)+' / '+vList.length;
   $('#vDateTxt').textContent=fullDate(p.takenAt);showBook();$('#vDateIn').value=inputDate(p.takenAt);
-  layer(thumbUrl(p),force?0:110,tok); // instant low-res cross-fade
-  await new Promise(r=>setTimeout(r,force?0:160));if(tok!==vTok)return; // while flicking fast, skip the heavy full-size load
-  // full image: in-memory copy for fresh imports, else the DB; retry once; on failure keep the thumbnail
-  for(let k=0;k<2;k++){
-    let blob=k===0&&p.full?p.full:null;
-    if(!blob){const r=await DB.get(p.id);if(r)blob=r.blob}
-    if(tok!==vTok)return;if(!blob)break;
-    const u=URL.createObjectURL(blob);
-    if(await layer(u,220,tok)){const old=vUrl;vUrl=u;if(old)setTimeout(()=>URL.revokeObjectURL(old),800);return}
-    URL.revokeObjectURL(u);if(tok!==vTok)return;await new Promise(r=>setTimeout(r,250));
+  const hit=ready.get(p.id);
+  if(hit){ // already decoded: show the sharp image straight away
+    await layer(hit.url,force?0:140,tok);if(tok===vTok)preloadAround(tok);return;
   }
+  layer(thumbUrl(p),force?0:110,tok); // otherwise a quick low-res placeholder
+  await new Promise(r=>setTimeout(r,force?0:120));if(tok!==vTok)return;
+  const e=await loadFull(p);if(tok!==vTok||!e)return;
+  await layer(e.url,220,tok);
+  if(tok===vTok)preloadAround(tok);
 }
-const STEP=76,R=170; // card pitch (px) and drum radius
+const STEP=70,R=250; // card pitch (px) and drum radius
 let thEls=[],raf=0,settleT=0,touching=false,animating=false,vPrev=0;
 function curve(){
   const sl=strip.scrollLeft,w=strip.clientWidth;
   for(let i=0;i<thEls.length;i++){
     const t=thEls[i],dx=i*STEP-sl;
-    if(Math.abs(dx)>w*.62){if(t._h!==1){t.style.visibility='hidden';t._h=1}continue}
+    if(Math.abs(dx)>w*.7){if(t._h!==1){t.style.visibility='hidden';t._h=1}continue}
     if(t._h===1){t.style.visibility='';t._h=0}
-    const a=Math.max(-1.35,Math.min(1.35,dx/R)),k=Math.cos(a),f=Math.max(0,1-Math.abs(dx)/STEP);
+    const a=Math.max(-1.25,Math.min(1.25,dx/R)),k=Math.cos(a),f=Math.max(0,1-Math.abs(dx)/STEP);
     // card sits on a drum: slides along the arc, recedes in depth, turns to face outward; the centred one pops forward
     t.style.transform=`translateX(${R*Math.sin(a)-dx}px) translateZ(${R*(k-1)+f*18}px) rotateY(${a*57.3}deg) scale(${1+.16*f})`;
-    t.style.opacity=Math.max(.15,k*k);
-    t.style.filter=`brightness(${.4+.6*k})`;
+    t.style.opacity=Math.max(.3,k);
+    t.style.filter=`brightness(${.55+.45*k})`;
   }
 }
 function animateTo(x,ms){
@@ -383,7 +408,7 @@ $('#stage').addEventListener('touchend',e=>{
   if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
   if(Math.abs(dx)>40)goTo(vIdx+(dx<0?1:-1));
 });
-function closeViewer(){$('#viewer').classList.remove('on');vTok++;setTimeout(()=>{if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}frame.innerHTML=''},260)}
+function closeViewer(){$('#viewer').classList.remove('on');vTok++;setTimeout(()=>{for(const e of ready.values())URL.revokeObjectURL(e.url);ready.clear();frame.innerHTML=''},260)}
 $('#vClose').onclick=closeViewer;
 $('#vDel').onclick=async()=>{
   const p=vList[vIdx];if(!p||!confirm('이 사진을 삭제할까요?'))return;
@@ -400,28 +425,43 @@ $('#vDateIn').onchange=async e=>{
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!$('#viewer').classList.contains('on'))openViewer(b.dataset.id)});
 
-/* ---------- book sheet ---------- */
+/* ---------- memo (stored in the `book` field; the headline counts distinct memos as books) ---------- */
 let bookTargets=[];
 const bookTitles=()=>{const m=new Map();for(const p of photos)if(p.book)m.set(p.book,Math.max(m.get(p.book)||0,p.takenAt));return[...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
+const esc=t=>t.replace(/[<&>]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;'}[c]));
+function cnt(){$('#bCnt').textContent=$('#bIn').value.length+' / 60'}
 function askBook(ids,pre){
-  bookTargets=ids;$('#bIn').value=pre||'';
-  $('#bChips').innerHTML=bookTitles().slice(0,8).map(t=>`<button>${t.replace(/[<&]/g,c=>({'<':'&lt;','&':'&amp;'}[c]))}</button>`).join('');
-  $('#bookSheet').classList.add('on');$('#sheetBg').classList.add('on');
+  bookTargets=ids;$('#bIn').value=pre||'';cnt();
+  $('#bChips').innerHTML=bookTitles().slice(0,10).map(t=>`<button>${esc(t)}</button>`).join('');
+  $('#memoBg').classList.add('on');$('#memoBar').classList.add('on');
+  $('#bIn').focus({preventScroll:true}); // inside the tap, so iOS raises the keyboard right away
 }
-function closeBook(){$('#bookSheet').classList.remove('on');$('#sheetBg').classList.remove('on');$('#bIn').blur()}
-$('#bChips').onclick=e=>{const b=e.target.closest('button');if(b)$('#bIn').value=b.textContent};
-$('#bSkip').onclick=closeBook;
+function closeBook(){
+  $('#memoBg').classList.remove('on');$('#memoBar').classList.remove('on','kb');$('#bIn').blur();
+  document.documentElement.style.setProperty('--kb','0px');
+}
+// keep the bar glued to the top of the keyboard
+let holdDock=false;
+$('#memoBar').addEventListener('touchstart',()=>{holdDock=true;setTimeout(()=>{holdDock=false},600)},{passive:true});
+function dock(){
+  const vv=window.visualViewport;if(!vv||!$('#memoBar').classList.contains('on')||holdDock)return;
+  const H=parseFloat(document.documentElement.style.getPropertyValue('--H'))||innerHeight;
+  const kb=Math.max(0,Math.round(H-(vv.height+vv.offsetTop)));
+  document.documentElement.style.setProperty('--kb',kb+'px');$('#memoBar').classList.toggle('kb',kb>80);
+}
+if(window.visualViewport){visualViewport.addEventListener('resize',dock);visualViewport.addEventListener('scroll',dock)}
+$('#bIn').addEventListener('focus',()=>{setTimeout(dock,50);setTimeout(dock,350)});
+$('#bIn').addEventListener('input',cnt);
+$('#bChips').onclick=e=>{const b=e.target.closest('button');if(b){$('#bIn').value=b.textContent;cnt()}};
+$('#mCancel').onclick=$('#memoBg').onclick=closeBook;
 $('#bSave').onclick=async()=>{
   const t=$('#bIn').value.trim();closeBook();
   for(const id of bookTargets){const r=await DB.get(id);if(!r)continue;r.book=t;await DB.put(r);const p=photos.find(x=>x.id===id);if(p)p.book=t}
   render();if($('#viewer').classList.contains('on'))showBook();
 };
-$('#bIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bSave').click()});
-function showBook(){const p=vList[vIdx];if(p){const cur=photos.find(x=>x.id===p.id);p.book=cur?cur.book:p.book;$('#vBook').textContent=p.book?'📖 '+p.book:'+ 책 지정'}}
+$('#bIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#bSave').click()}});
+function showBook(){const p=vList[vIdx];if(p){const cur=photos.find(x=>x.id===p.id);p.book=cur?cur.book:p.book;$('#vBook').textContent=p.book||'메모'}}
 $('#vBook').onclick=()=>{const p=vList[vIdx];if(p)askBook([p.id],p.book)};
-
-/* ---------- toast ---------- */
-let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
 
 /* ---------- viewport: full screen height, no zoom ---------- */
 function fit(){
