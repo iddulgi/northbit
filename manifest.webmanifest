@@ -1,6 +1,6 @@
 {
-  "name": "NORTHBOUND",
-  "short_name": "NORTHBOUND",
+  "name": "Northbit",
+  "short_name": "Northbit",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
