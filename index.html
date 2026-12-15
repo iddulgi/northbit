@@ -29,7 +29,7 @@ svg{display:block}
 .top{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 14px}
 h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .count{font-size:13px;color:var(--fg2);background:var(--card);border-radius:999px;padding:7px 13px}
-.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 0}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:30px 0 0}
 .hc{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;background:none;animation:pop .35s both}
 .hc.one{border-radius:26px;overflow:hidden;background:var(--card)}
 .hc.one::after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(255,255,255,.1);pointer-events:none}
@@ -52,11 +52,12 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .empty p{margin:0;font-size:14px}
 
 /* calendar */
-.dgroup{margin:0 0 6px}
+.dgroup{margin:0 0 26px}
 .dsec{font-size:15px;color:var(--fg2);margin:18px 2px 10px;font-weight:500}
 .dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dt{display:block;width:100%;aspect-ratio:1;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
 .dt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ctitle .cm{color:var(--fg2);margin-left:6px}
 .ctitle{position:sticky;top:0;z-index:3;margin:0 -16px;padding:calc(var(--sat) + 14px) 18px 14px;font-size:30px;font-weight:700;letter-spacing:-.02em;font-family:"Inter Tight",-apple-system,sans-serif;background:linear-gradient(180deg,#000 72%,rgba(0,0,0,0))}
 #calendar{padding-top:0}
 .month{margin:0 0 26px}
@@ -93,7 +94,8 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #stage .frame{width:0;height:0;border-radius:28px;overflow:hidden;background:var(--card);transition:width .22s ease,height .22s ease}
 #stage .frame{position:relative;transform:translateZ(0)}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;will-change:opacity}
-#vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:4px 14px;margin-top:10px;flex:none}
+#vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:4px 14px;margin-top:18px;flex:none}
+#vDateTxt{opacity:.8}
 #vDate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 #strip{height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
@@ -273,23 +275,25 @@ function renderGallery(){
   b.innerHTML='<div class="hgrid">'+cells.map(c=>{
     if(c.one)return `<button class="hc one" data-id="${c.one.id}"><img loading="lazy" src="${thumbUrl(c.one)}"></button>`;
     const L=c.stack;
-    return `<button class="hc" data-id="${L[0].id}">`+L.map((p,i)=>`<span class="sc sc${L.length===2&&i===1?2:i}"><img loading="lazy" src="${thumbUrl(p)}"></span>`).reverse().join('')+'</button>';
+    return `<button class="hc" data-id="${L[0].id}">`+L.map((p,i)=>`<span class="sc sc${i}"><img loading="lazy" src="${thumbUrl(p)}"></span>`).reverse().join('')+'</button>';
   }).join('')+'</div>';
 }
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function setCTitle(y,m){const t=$('#cTitle'),k=y+'-'+m;if(t.dataset.k===k)return;t.dataset.k=k;t.innerHTML=`${y} <span class="cm">${MON[m]}</span>`}
 function yearTitle(){
-  const sc=$('#calendar'),t=$('#cTitle');if(sc.hidden&&t.textContent)return;
-  const top=sc.getBoundingClientRect().top+t.offsetHeight;
-  let y=new Date().getFullYear();
-  for(const g of sc.querySelectorAll('.dgroup')){if(g.getBoundingClientRect().bottom>top){y=+g.dataset.y;break}}
-  if(t.textContent!=y)t.textContent=y;
+  const sc=$('#calendar'),t=$('#cTitle');if(sc.hidden&&t.dataset.k)return;
+  const top=sc.getBoundingClientRect().top+t.offsetHeight,n=new Date();
+  let y=n.getFullYear(),m=n.getMonth();
+  for(const g of sc.querySelectorAll('.dgroup')){if(g.getBoundingClientRect().bottom>top){y=+g.dataset.y;m=+g.dataset.m;break}}
+  setCTitle(y,m);
 }
 $('#calendar').addEventListener('scroll',yearTitle,{passive:true});
 const dayName=t=>{const n=sod(Date.now()),d=sod(t),dt=new Date(t);if(d===n)return'오늘';if(d===n-DAY)return'어제';return(dt.getMonth()+1)+'월 '+dt.getDate()+'일 '+WD[dt.getDay()]+'요일'};
 // calendar tab: photos grouped by day (newest first), the title shows the year being scrolled through
 function renderCalendar(){
   const b=$('#cBody');
-  if(!photos.length){b.innerHTML='';$('#cTitle').textContent=new Date().getFullYear();return}
-  b.innerHTML=byDay().map(g=>`<div class="dgroup" data-y="${new Date(g.d).getFullYear()}"><div class="dsec">${dayName(g.d)}</div><div class="dgrid">${g.list.map(p=>`<button class="dt" data-id="${p.id}"><img loading="lazy" src="${thumbUrl(p)}"></button>`).join('')}</div></div>`).join('');
+  if(!photos.length){b.innerHTML='';const n=new Date();setCTitle(n.getFullYear(),n.getMonth());return}
+  b.innerHTML=byDay().map(g=>`<div class="dgroup" data-y="${new Date(g.d).getFullYear()}" data-m="${new Date(g.d).getMonth()}"><div class="dsec">${dayName(g.d)}</div><div class="dgrid">${g.list.map(p=>`<button class="dt" data-id="${p.id}"><img loading="lazy" src="${thumbUrl(p)}"></button>`).join('')}</div></div>`).join('');
   yearTitle();
 }
 
@@ -318,7 +322,7 @@ function openViewer(id){
 const frame=$('#frame');
 function fitFrame(){
   const st=$('#stage'),cs=getComputedStyle(st);
-  const sw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),sh=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-($('#vDate').offsetHeight+10);
+  const sw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),sh=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-($('#vDate').offsetHeight+18);
   const w=Math.min(sw,sh,640);frame.style.width=w+'px';frame.style.height=w+'px';
 }
 addEventListener('resize',()=>{if(vList[vIdx])fitFrame()});
