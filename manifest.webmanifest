@@ -1,6 +1,6 @@
 {
-  "name": "Bound",
-  "short_name": "Bound",
+  "name": "Bind",
+  "short_name": "Bind",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
