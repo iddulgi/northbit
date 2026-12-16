@@ -96,7 +96,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #stage .frame{position:relative;transform:translateZ(0)}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;will-change:opacity}
 #vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:4px 14px;margin-top:18px;flex:none}
-#vDateTxt{opacity:.8}
+#vDateTxt{opacity:.6}
 #vDate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
 #strip{height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
@@ -104,6 +104,12 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .th{flex:none;width:60px;height:60px;margin:0 5px;border-radius:15px;backface-visibility:hidden;overflow:hidden;background:var(--card);will-change:transform}
 .th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 
+.fly{position:fixed;z-index:15;overflow:hidden;background:var(--card);pointer-events:none}
+.fly img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#light{position:fixed;top:0;left:0;right:0;height:var(--H,100%);z-index:20;touch-action:none}
+#light[hidden]{display:none}
+#light .bg{position:absolute;inset:0;background:#000}
+#light .fly{position:absolute;z-index:1}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
 </style>
@@ -129,13 +135,15 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 
 <div id="viewer">
   <div class="bar">
-    <button id="vClose" class="glass" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="vClose" class="glass" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button>
     <span id="vTitle"></span>
     <button id="vDel" class="glass" aria-label="삭제"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.6c0-.6.5-1.1 1.1-1.1h4.8c.6 0 1.1.5 1.1 1.1v1.9"/><path d="M5.8 6.5l.8 12.3c.1 1.1 1 1.9 2.1 1.9h6.6c1.1 0 2-.8 2.1-1.9l.8-12.3"/><path d="M10 10.8v5.6M14 10.8v5.6"/></svg></button>
   </div>
   <div id="stage"><div class="frame" id="frame"></div><label id="vDate"><span id="vDateTxt"></span><input type="date" id="vDateIn"></label></div>
   <div id="strip"></div>
 </div>
+
+<div id="light" hidden><div class="bg"></div><div class="fly"><img alt=""></div></div>
 
 <input type="file" id="fLib" accept="image/*" multiple hidden>
 <div id="toast"></div>
@@ -419,7 +427,88 @@ $('#stage').addEventListener('touchend',e=>{
   if(Math.abs(dx)>40)goTo(vIdx+(dx<0?1:-1));
 });
 function closeViewer(){$('#viewer').classList.remove('on');vTok++;setTimeout(()=>{for(const e of ready.values())URL.revokeObjectURL(e.url);ready.clear();frame.innerHTML=''},260)}
-$('#vClose').onclick=closeViewer;
+/* shared-element transitions: thumbnail <-> square frame <-> full original */
+const EASE='cubic-bezier(.32,.72,0,1)';
+let busy=false;
+const box=(r,rad)=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:rad+'px'});
+const radOf=el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)||0;
+function morph(el,from,to,ms){
+  Object.assign(el.style,to);
+  const a=el.animate([from,to],{duration:ms,easing:EASE});
+  return Promise.race([a.finished.catch(()=>{}),new Promise(r=>setTimeout(r,ms+200))]);
+}
+function flyer(src){
+  const d=document.createElement('div');d.className='fly';
+  const i=new Image();i.src=src;d.appendChild(i);return d;
+}
+function tileOf(el){ // the visible photo box inside a grid cell
+  const t=el.matches('.hc:not(.one)')?el.querySelector('.sc0'):el;
+  return{el:t,rect:t.getBoundingClientRect(),rad:radOf(t)};
+}
+async function openFrom(cell,id){
+  if(busy)return;busy=true;
+  const from=tileOf(cell),p=photos.find(x=>x.id===id);
+  openViewer(id);
+  $('#vDateTxt').textContent=fullDate(p.takenAt);fitFrame();
+  const f=flyer(thumbUrl(p));Object.assign(f.style,box(from.rect,from.rad));
+  document.body.appendChild(f);
+  frame.style.transition='none';fitFrame();frame.style.visibility='hidden';
+  const to=frame.getBoundingClientRect();
+  from.el.style.visibility='hidden';
+  try{
+    await morph(f,box(from.rect,from.rad),box(to,28),300);
+    for(let k=0;k<20&&!frame.querySelector('img');k++)await new Promise(r=>setTimeout(r,25));
+  }finally{
+    frame.style.visibility='';frame.style.transition='';from.el.style.visibility='';f.remove();busy=false;
+  }
+}
+async function back(){
+  if(busy)return;
+  const p=vList[vIdx],scr=$('#calendar').hidden?$('#gallery'):$('#calendar');
+  let cell=p&&[...scr.querySelectorAll('[data-id]')].find(e=>e.dataset.id===p.id), t=null;
+  if(cell)t=tileOf(cell);
+  else if(p){const im=[...scr.querySelectorAll('.sc img')].find(i=>i.src===thumbUrl(p));if(im){const e=im.parentElement;t={el:e,rect:e.getBoundingClientRect(),rad:radOf(e)}}}
+  if(!t)return closeViewer();
+  busy=true;
+  const b=scr.getBoundingClientRect();
+  if(t.rect.top<b.top+60||t.rect.bottom>b.bottom-90){t.el.scrollIntoView({block:'center'});t.rect=t.el.getBoundingClientRect()}
+  const fr=frame.getBoundingClientRect(),f=flyer((ready.get(p.id)||{}).url||thumbUrl(p));
+  Object.assign(f.style,box(fr,28));document.body.appendChild(f);
+  try{await f.firstChild.decode()}catch(e){}
+  frame.style.visibility='hidden';t.el.style.visibility='hidden';
+  closeViewer();
+  try{await morph(f,box(fr,28),box(t.rect,t.rad),280)}
+  finally{t.el.style.visibility='';f.remove();setTimeout(()=>{frame.style.visibility=''},260);busy=false}
+}
+$('#vClose').onclick=back;
+// tap the square photo -> the whole original, at its own aspect ratio; tap again -> back to 1:1
+const light=$('#light'),lf=light.querySelector('.fly'),lbg=light.querySelector('.bg');
+async function openLight(){
+  if(busy)return;busy=true;
+  const p=vList[vIdx],tok=vTok;
+  try{
+    const e=p&&await loadFull(p);
+    if(!e||tok!==vTok||!$('#viewer').classList.contains('on'))return;
+    const im=lf.firstChild;im.src=e.url;try{await im.decode()}catch(x){}
+    const ar=e.img.naturalWidth/e.img.naturalHeight,W=light.clientWidth||innerWidth,H=$('#viewer').clientHeight;
+    const w=Math.min(W,H*ar),h=w/ar,to={left:(W-w)/2,top:(H-h)/2,width:w,height:h},fr=frame.getBoundingClientRect();
+    Object.assign(lf.style,box(fr,28));light.hidden=false;frame.style.visibility='hidden';
+    lbg.animate([{opacity:0},{opacity:1}],{duration:300,easing:EASE});
+    await morph(lf,box(fr,28),box(to,0),320);
+  }finally{busy=false}
+}
+async function closeLight(){
+  if(busy||light.hidden)return;busy=true;
+  const cur=lf.getBoundingClientRect(),fr=frame.getBoundingClientRect();
+  const a=lbg.animate([{opacity:1},{opacity:0}],{duration:280,easing:EASE,fill:'forwards'});
+  try{await morph(lf,box(cur,0),box(fr,28),280)}
+  finally{frame.style.visibility='';light.hidden=true;a.cancel();busy=false}
+}
+light.addEventListener('click',closeLight);
+addEventListener('resize',()=>{if(!light.hidden){light.hidden=true;frame.style.visibility=''}});
+let tapX=0,tapY=0;
+frame.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY});
+frame.addEventListener('click',e=>{if(Math.hypot(e.clientX-tapX,e.clientY-tapY)<10)openLight()});
 $('#vDel').onclick=async()=>{
   const p=vList[vIdx];if(!p||!confirm('이 사진을 삭제할까요?'))return;
   await DB.del(p.id);URL.revokeObjectURL(urls.get(p.id));urls.delete(p.id);
@@ -433,7 +522,7 @@ $('#vDateIn').onchange=async e=>{
   const r=await DB.get(p.id);r.takenAt=t;await DB.put(r);p.takenAt=t;render();
   const keep=p.id;openViewer(keep);
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!$('#viewer').classList.contains('on'))openViewer(b.dataset.id)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!$('#viewer').classList.contains('on'))openFrom(b,b.dataset.id)});
 
 /* ---------- toast ---------- */
 let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
