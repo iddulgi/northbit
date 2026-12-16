@@ -47,6 +47,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .hero{font-size:28px;line-height:1.12;font-weight:700;letter-spacing:-.01em;margin:16px 2px 6px;color:var(--fg);font-family:"Inter Tight",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif}
 .hero .pill{display:inline-block;color:#17130a;border-radius:999px;padding:6px 16px;line-height:1.15;margin:1px 0;white-space:nowrap;font-weight:600;letter-spacing:-.005em}
 .hero .y{background:#7CC4FF;transform:rotate(-2.5deg)}.hero .p{background:#FF8466;transform:rotate(2deg);margin-top:5px}
+.hero .pt{display:inline-block;transform:rotate(-.8deg)}
 .hero .dot{margin-left:2px}
 /* empty */
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--fg2);min-height:55vh;gap:6px}
@@ -258,7 +259,7 @@ async function importFiles(files,fromCamera){
 /* ---------- render ---------- */
 function render(){
   const days=new Set(photos.map(p=>sod(p.takenAt))).size,n=photos.length;
-  $('#hero').innerHTML=`I have <span class="pill y">${n} ${n===1?'shot':'shots'}</span> of<br>reading moments<br>from <span class="pill p">${days} ${days===1?'day':'days'}</span><span class="dot">.</span>`;
+  $('#hero').innerHTML=`I have <span class="pill y">${n} ${n===1?'shot':'shots'}</span> of<br>reading moments<br>from <span class="pill p"><span class="pt">${days} ${days===1?'day':'days'}</span></span><span class="dot">.</span>`;
   renderGallery();renderCalendar();
 }
 function byDay(){
