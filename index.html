@@ -18,14 +18,15 @@
 @font-face{font-family:"Inter Tight";src:url(fonts/inter-tight.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--bg:#000;--fg:#f2f2f4;--fg2:#8d8d95;--fg3:#3a3a40;--card:#16161a;--accent:#f4c68a;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:var(--H,100%);background:var(--bg);color:var(--fg);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{position:fixed;top:0;left:0;right:0;height:var(--H,100%);overflow:hidden;-webkit-user-select:none;user-select:none}
+html,body{margin:0;min-height:var(--H,100%);background:var(--bg);color:var(--fg);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",system-ui,sans-serif;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none}
+html.lock{overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 svg{display:block}
-#app{position:absolute;inset:0;max-width:640px;margin:0 auto}
+#app{position:relative;min-height:var(--H,100%);max-width:640px;margin:0 auto}
 
 /* screens */
-.screen{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 120px)}
+.screen{position:relative;min-height:var(--H,100%);padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 120px)}
 .screen[hidden]{display:none}
 .top{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 14px}
 h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
@@ -76,7 +77,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 
 /* Liquid Glass */
 .glass{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(22px) saturate(1.9) brightness(1.08);backdrop-filter:blur(22px) saturate(1.9) brightness(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.14),0 10px 32px rgba(0,0,0,.45)}
-#tabs{position:absolute;left:18px;right:18px;bottom:calc(var(--sab) * .5 + 10px);display:flex;justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
+#tabs{position:fixed;left:max(18px,calc(50% - 302px));right:max(18px,calc(50% - 302px));top:calc(var(--H,100%) - 64px - var(--sab) * .5);display:flex;justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
 #tabs>*{pointer-events:auto}
 #tabs .cap{display:flex;gap:2px;padding:5px 8px;border-radius:999px}
 #tabs .tb{width:62px;height:44px;border-radius:999px;display:grid;place-items:center;color:rgba(255,255,255,.55);transition:background .25s,color .25s,transform .15s}
@@ -93,14 +94,14 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #viewer .bar button.glass{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.07)}
 #viewer .bar button:active{transform:scale(.9)}
 #vTitle{font-size:14px;font-weight:600}
-#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 22px;touch-action:pan-y}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 22px;touch-action:none}
 #stage .frame{width:0;height:0;border-radius:28px;overflow:hidden;background:var(--card);transition:width .22s ease,height .22s ease}
 #stage .frame{position:relative;transform:translateZ(0)}
 #stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;will-change:opacity}
 #vDate{position:relative;text-align:center;font-size:15px;font-weight:500;padding:4px 14px;margin-top:18px;flex:none}
 #vDateTxt{opacity:.6}
 #vDate input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px}
-#strip{height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
+#strip{touch-action:pan-x;overscroll-behavior:contain;height:104px;margin-bottom:calc(var(--sab) + 12px);overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;-webkit-overflow-scrolling:touch;perspective:520px;perspective-origin:50% 50%;scrollbar-width:none}
 #strip::-webkit-scrollbar{display:none}
 #strip .pad{flex:none;width:calc(50% - 35px)}
 .th{flex:none;width:60px;height:60px;margin:0 5px;border-radius:15px;backface-visibility:hidden;overflow:hidden;background:var(--card);will-change:transform}
@@ -293,12 +294,12 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 function setCTitle(y,m){const t=$('#cTitle'),k=y+'-'+m;if(t.dataset.k===k)return;t.dataset.k=k;t.textContent=`${y}. ${MON[m]}`}
 function yearTitle(){
   const sc=$('#calendar'),t=$('#cTitle');if(sc.hidden&&t.dataset.k)return;
-  const top=sc.getBoundingClientRect().top+t.offsetHeight,n=new Date();
+  const top=t.getBoundingClientRect().bottom,n=new Date();
   let y=n.getFullYear(),m=n.getMonth();
   for(const g of sc.querySelectorAll('.dgroup')){if(g.getBoundingClientRect().bottom>top){y=+g.dataset.y;m=+g.dataset.m;break}}
   setCTitle(y,m);
 }
-$('#calendar').addEventListener('scroll',yearTitle,{passive:true});
+addEventListener('scroll',()=>{if(!$('#calendar').hidden)yearTitle()},{passive:true});
 const dayName=t=>{const n=sod(Date.now()),d=sod(t),dt=new Date(t);if(d===n)return'오늘';if(d===n-DAY)return'어제';return dt.getFullYear()+'년 '+(dt.getMonth()+1)+'월 '+dt.getDate()+'일'};
 // calendar tab: photos grouped by day (newest first), the title shows the year being scrolled through
 function renderCalendar(){
@@ -309,8 +310,11 @@ function renderCalendar(){
 }
 
 /* ---------- tabs ---------- */
+const tabY={g:0,c:0};
 function tab(w){
+  const was=$('#calendar').hidden?'g':'c';if(was!==w)tabY[was]=scrollY;
   $('#gallery').hidden=w!=='g';$('#calendar').hidden=w!=='c';
+  if(was!==w)scrollTo(0,tabY[w]);
   $('#tG').classList.toggle('on',w==='g');$('#tC').classList.toggle('on',w==='c');
 }
 $('#tG').onclick=()=>tab('g');$('#tC').onclick=()=>{tab('c');yearTitle()};
@@ -323,9 +327,9 @@ $('#fLib').onchange=e=>{importFiles([...e.target.files],false);e.target.value=''
 let vList=[],vIdx=0,vTok=0;
 const strip=$('#strip');
 function openViewer(id){
-  vList=sorted(true);vIdx=Math.max(0,vList.findIndex(p=>p.id===id));
+  vList=sorted(false);vIdx=Math.max(0,vList.findIndex(p=>p.id===id));
   strip.innerHTML='<div class="pad"></div>'+vList.map((p,i)=>`<button class="th" data-i="${i}"><img src="${thumbUrl(p)}"></button>`).join('')+'<div class="pad"></div>';
-  $('#viewer').classList.add('on');
+  $('#viewer').classList.add('on');document.documentElement.classList.add('lock');
   thEls=[...strip.querySelectorAll('.th')];vPrev=vIdx;
   requestAnimationFrame(()=>{strip.scrollLeft=vIdx*STEP;curve();show(vIdx,true)});
 }
@@ -428,7 +432,7 @@ $('#stage').addEventListener('touchend',e=>{
   if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;
   if(Math.abs(dx)>40)goTo(vIdx+(dx<0?1:-1));
 });
-function closeViewer(){$('#viewer').classList.remove('on');vTok++;setTimeout(()=>{for(const e of ready.values())URL.revokeObjectURL(e.url);ready.clear();frame.innerHTML=''},260)}
+function closeViewer(){$('#viewer').classList.remove('on');document.documentElement.classList.remove('lock');vTok++;setTimeout(()=>{for(const e of ready.values())URL.revokeObjectURL(e.url);ready.clear();frame.innerHTML=''},260)}
 /* shared-element transitions: thumbnail <-> square frame <-> full original */
 const EASE='cubic-bezier(.32,.72,0,1)';
 let busy=false;
@@ -472,8 +476,7 @@ async function back(){
   else if(p){const im=[...scr.querySelectorAll('.sc img')].find(i=>i.src===thumbUrl(p));if(im){const e=im.parentElement;t={el:e,rect:e.getBoundingClientRect(),rad:radOf(e)}}}
   if(!t)return closeViewer();
   busy=true;
-  const b=scr.getBoundingClientRect();
-  if(t.rect.top<b.top+60||t.rect.bottom>b.bottom-90){t.el.scrollIntoView({block:'center'});t.rect=t.el.getBoundingClientRect()}
+  if(t.rect.top<60||t.rect.bottom>$('#viewer').clientHeight-90){t.el.scrollIntoView({block:'center'});t.rect=t.el.getBoundingClientRect()}
   const fr=frame.getBoundingClientRect(),f=flyer((ready.get(p.id)||{}).url||thumbUrl(p));
   Object.assign(f.style,box(fr,28));document.body.appendChild(f);
   try{await f.firstChild.decode()}catch(e){}
@@ -535,7 +538,7 @@ function fit(){
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   document.documentElement.style.setProperty('--H',(standalone?Math.max(innerHeight,land?sw:sh):innerHeight)+'px');
 }
-fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('pageshow',()=>{fit();scrollTo(0,0)});
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));addEventListener('pageshow',fit);
 ['gesturestart','gesturechange','gestureend'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
 // if a zoom ever sticks (e.g. after the photo picker or keyboard), snap back
