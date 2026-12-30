@@ -61,7 +61,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .dt{display:block;width:100%;aspect-ratio:1;padding:0;border-radius:14px;background:var(--card);overflow:hidden}
 .dt img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.ctitle{position:sticky;top:0;z-index:3;margin:0 -16px;padding:calc(var(--sat) + 14px) 18px 14px;font-size:30px;font-weight:700;letter-spacing:-.02em;font-family:"Inter Tight",-apple-system,sans-serif;background:linear-gradient(180deg,#000 72%,rgba(0,0,0,0))}
+.ctitle{position:sticky;top:0;z-index:3;margin:0 -16px;padding:calc(var(--sat) + 38px) 18px 14px;font-size:28px;line-height:1.12;font-weight:700;letter-spacing:-.01em;font-family:"Inter Tight",-apple-system,sans-serif;background:linear-gradient(180deg,#000 72%,rgba(0,0,0,0))}
 #calendar{padding-top:0}
 .month{margin:0 0 26px}
 .month h3{font-size:15px;color:var(--fg2);font-weight:500;margin:0 2px 10px}
@@ -117,7 +117,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
 
 /* backup sheet */
-#bkBtn{position:absolute;right:12px;top:calc(var(--sat) + 14px);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.7);z-index:4}
+#bkBtn{position:absolute;right:12px;top:calc(var(--sat) + 34px);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.7);z-index:4}
 #sheet{position:fixed;top:0;left:0;right:0;height:var(--H,100%);z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #sheet[hidden]{display:none}
 #sheet .box{width:100%;max-width:640px;background:var(--card);border-radius:28px 28px 0 0;padding:22px 16px calc(var(--sab) + 16px);display:flex;flex-direction:column;gap:10px}
@@ -125,6 +125,21 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #sheet button{height:52px;border-radius:16px;background:#26262c;font-weight:600}
 #sheet button[hidden]{display:none}
 #sheet button:disabled{opacity:.4}
+
+/* highlights */
+.btitle{margin:24px 2px 16px;font-size:28px;line-height:1.12;font-weight:700;letter-spacing:-.01em;font-family:"Inter Tight",-apple-system,sans-serif}
+.card{display:block;width:100%;text-align:left;margin:0 0 8px;padding:16px;border-radius:22px;background:var(--card)}
+.date{display:inline-block;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.07);color:var(--fg2);font-size:12px}
+.brow{display:block;width:100%;text-align:left;padding:20px 2px}
+.brow b{display:block;font-size:15px;font-weight:500;line-height:1.35}
+.brow .by{display:block;margin-top:3px;font-size:12px;color:var(--fg2)}
+#bkBack{width:44px;height:44px;margin-left:-6px;border-radius:50%;display:grid;place-items:center}
+#book h2{font-size:22px;line-height:1.3;margin:12px 2px 0}
+.bmeta{display:block;font-size:13px;color:var(--fg2);margin:4px 2px 32px}
+.card.hl{margin:0;padding:32px 2px;border-radius:0;background:none;border-top:1px solid #222227}
+.hl .date{display:block;padding:0;background:none;font-size:11px}
+.hl p{margin:10px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:break-word;line-height:1.75;-webkit-user-select:text;user-select:text}
+.hl .memo{padding-left:10px;border-left:2px solid var(--accent);color:var(--accent);font-size:14px}
 </style>
 </head>
 <body>
@@ -138,10 +153,16 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
     <button id="bkBtn" aria-label="백업"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <div id="cBody"></div>
   </section>
+  <section class="screen" id="books" hidden><h2 class="btitle">Highlights</h2><div id="bList"></div></section>
+  <section class="screen" id="book" hidden>
+    <button id="bkBack" class="glass" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button>
+    <div id="bkBody"></div>
+  </section>
   <nav id="tabs">
     <div class="cap glass">
       <button id="tG" class="tb on" aria-label="갤러리"><svg width="25" height="25" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="8" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/><rect x="13" y="13" width="8" height="8" rx="2.2"/></svg></button>
       <button id="tC" class="tb" aria-label="캘린더"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M7.5 2a1 1 0 011 1v1h7V3a1 1 0 112 0v1H18a3 3 0 013 3v11a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h.5V3a1 1 0 011-1zM5 10v8a1 1 0 001 1h12a1 1 0 001-1v-8H5z"/></svg></button>
+      <button id="tB" class="tb" aria-label="하이라이트"><svg width="25" height="25" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.4"/><rect x="9.5" y="4" width="5" height="16" rx="1.4"/><path d="M15.9 5.6l3.6-.9a1 1 0 011.2.7l3 13.2a1 1 0 01-.8 1.2l-3.2.8a1 1 0 01-1.2-.7z" transform="translate(-1.2 0)"/></svg></button>
     </div>
     <button id="tA" class="add glass" aria-label="추가"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
   </nav>
@@ -329,14 +350,34 @@ function renderCalendar(){
 }
 
 /* ---------- tabs ---------- */
-const tabY={g:0,c:0};
+const tabY={g:0,c:0,b:0},SCREENS={g:'#gallery',c:'#calendar',b:'#books',k:'#book'};
 function tab(w){
-  const was=$('#calendar').hidden?'g':'c';if(was!==w)tabY[was]=scrollY;
-  $('#gallery').hidden=w!=='g';$('#calendar').hidden=w!=='c';
-  if(was!==w)scrollTo(0,tabY[w]);
-  $('#tG').classList.toggle('on',w==='g');$('#tC').classList.toggle('on',w==='c');
+  const was=Object.keys(SCREENS).find(k=>!$(SCREENS[k]).hidden);if(was!==w&&was in tabY)tabY[was]=scrollY;
+  for(const k in SCREENS)$(SCREENS[k]).hidden=k!==w;
+  if(was!==w)scrollTo(0,tabY[w]||0);
+  $('#tG').classList.toggle('on',w==='g');$('#tC').classList.toggle('on',w==='c');$('#tB').classList.toggle('on',w==='b'||w==='k');
 }
-$('#tG').onclick=()=>tab('g');$('#tC').onclick=()=>{tab('c');yearTitle()};
+$('#tG').onclick=()=>tab('g');$('#tC').onclick=()=>{tab('c');yearTitle()};$('#tB').onclick=()=>tab('b');
+
+/* ---------- books & highlights ---------- */
+let books=[];
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dot=d=>d.replace(/-/g,'.');
+function renderBooks(){
+  $('#bList').innerHTML=books.map((b,i)=>`<button class="brow" data-bk="${i}"><b>${esc(b.title)}</b><span class="by">${esc(b.author)} · ${b.items.length}</span></button>`).join('');
+}
+async function loadBooks(){
+  try{books=await(await fetch('data/books.json')).json()}
+  catch(e){$('#bList').innerHTML='<p class="bmeta">하이라이트를 불러오지 못했어요</p>';return}
+  renderBooks();
+}
+$('#bList').onclick=e=>{
+  const r=e.target.closest('[data-bk]');if(!r)return;const b=books[r.dataset.bk];
+  $('#bkBody').innerHTML=`<h2>${esc(b.title)}</h2><span class="bmeta">${esc(b.author)}</span>`+
+    b.items.map(h=>`<div class="card hl"><span class="date">${dot(h.d)}</span><p>${esc(h.t)}</p>${h.m?`<p class="memo">${esc(h.m)}</p>`:''}</div>`).join('');
+  tab('k');
+};
+$('#bkBack').onclick=()=>tab('b');
 
 /* ---------- add: + opens the native iOS menu (Photo Library / Take Photo / Choose Files) ---------- */
 $('#tA').onclick=()=>$('#fLib').click();
@@ -660,7 +701,7 @@ $('#fLib').addEventListener('change',()=>setTimeout(()=>{scrollTo(0,0);unzoom();
 (async()=>{
   await DB.open();
   photos=(await DB.all()).map(r=>({id:r.id,takenAt:r.takenAt,sig:r.sig,thumb:r.thumb,ar:r.ar||0}));
-  render();
+  render();loadBooks();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
