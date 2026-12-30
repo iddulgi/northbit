@@ -115,6 +115,16 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 #light .fly{position:absolute;z-index:1}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-160%);opacity:0;visibility:hidden;pointer-events:none;background:#232329;padding:10px 16px;border-radius:999px;font-size:14px;transition:transform .3s,opacity .25s,visibility 0s .3s;z-index:40;white-space:nowrap}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .3s,opacity .25s,visibility 0s}
+
+/* backup sheet */
+#bkBtn{position:absolute;right:12px;top:calc(var(--sat) + 14px);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.7);z-index:4}
+#sheet{position:fixed;top:0;left:0;right:0;height:var(--H,100%);z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .box{width:100%;max-width:640px;background:var(--card);border-radius:28px 28px 0 0;padding:22px 16px calc(var(--sab) + 16px);display:flex;flex-direction:column;gap:10px}
+#sheet p{margin:0 4px 6px;font-size:14px;color:var(--fg2);text-align:center}
+#sheet button{height:52px;border-radius:16px;background:#26262c;font-weight:600}
+#sheet button[hidden]{display:none}
+#sheet button:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -125,6 +135,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
   </section>
   <section class="screen" id="calendar" hidden>
     <div class="ctitle" id="cTitle"></div>
+    <button id="bkBtn" aria-label="백업"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <div id="cBody"></div>
   </section>
   <nav id="tabs">
@@ -149,6 +160,14 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 <div id="light" hidden><div class="bg"></div><div class="fly"><img alt=""></div></div>
 
 <input type="file" id="fLib" accept="image/*" multiple hidden>
+<input type="file" id="fBk" accept=".zip,application/zip" hidden>
+<div id="sheet" hidden><div class="box">
+  <p id="bkMsg"></p>
+  <button id="bkMake">백업 파일 만들기</button>
+  <button id="bkSave" hidden>파일에 저장하기</button>
+  <button id="bkLoad">백업에서 복원</button>
+  <button id="bkClose">닫기</button>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -528,6 +547,93 @@ $('#vDateIn').onchange=async e=>{
   const keep=p.id;openViewer(keep);
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!$('#viewer').classList.contains('on'))openFrom(b,b.dataset.id)});
+
+/* ---------- backup / restore: a plain (uncompressed) ZIP of the JPEGs plus manifest.json ---------- */
+const CRC=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
+const crc32=u=>{let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return~c>>>0};
+const le=(...f)=>{const b=[];for(const [v,n] of f)for(let i=0;i<n;i++)b.push((v>>>(8*i))&255);return new Uint8Array(b)};
+async function zip(entries){ // [{name,blob}]
+  const parts=[],dir=[];let off=0,dirSize=0;
+  for(const {name,blob} of entries){
+    const n=new TextEncoder().encode(name),crc=crc32(new Uint8Array(await blob.arrayBuffer())),size=blob.size;
+    parts.push(le([0x04034b50,4],[20,2],[0,2],[0,2],[0,2],[33,2],[crc,4],[size,4],[size,4],[n.length,2],[0,2]),n,blob);
+    dir.push(le([0x02014b50,4],[20,2],[20,2],[0,2],[0,2],[0,2],[33,2],[crc,4],[size,4],[size,4],[n.length,2],[0,2],[0,2],[0,2],[0,2],[0,4],[off,4]),n);
+    off+=30+n.length+size;dirSize+=46+n.length;
+  }
+  return new Blob([...parts,...dir,le([0x06054b50,4],[0,2],[0,2],[entries.length,2],[entries.length,2],[dirSize,4],[off,4],[0,2])],{type:'application/zip'});
+}
+async function unzip(file){ // reads only the uncompressed zips written above
+  const view=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
+  const end=await view(file.size-22,file.size);
+  if(end.getUint32(0,true)!==0x06054b50)throw new Error('not a backup');
+  const count=end.getUint16(10,true),size=end.getUint32(12,true),start=end.getUint32(16,true),d=await view(start,start+size),out=new Map();
+  for(let i=0,o=0;i<count;i++){
+    if(d.getUint16(o+10,true)!==0)throw new Error('compressed zip');
+    const len=d.getUint32(o+20,true),n=d.getUint16(o+28,true),x=d.getUint16(o+30,true),c=d.getUint16(o+32,true),at=d.getUint32(o+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(d.buffer,o+46,n)),h=await view(at,at+30),data=at+30+h.getUint16(26,true)+h.getUint16(28,true);
+    out.set(name,file.slice(data,data+len,'image/jpeg'));o+=46+n+x+c;
+  }
+  return out;
+}
+async function makeBackup(){
+  const rows=(await DB.all()).sort((a,b)=>a.takenAt-b.takenAt),entries=[],list=[];
+  for(const r of rows){
+    const name='photos/'+inputDate(r.takenAt)+'_'+r.id+'.jpg';
+    entries.push({name,blob:r.blob});
+    list.push({id:r.id,takenAt:r.takenAt,addedAt:r.addedAt,sig:r.sig,file:name});
+  }
+  entries.push({name:'manifest.json',blob:new Blob([JSON.stringify({app:'northbit',v:1,photos:list})])});
+  return new File([await zip(entries)],'northbit-backup-'+inputDate(Date.now())+'.zip',{type:'application/zip'});
+}
+async function restoreBackup(file){
+  const files=await unzip(file),m=JSON.parse(await files.get('manifest.json').text());
+  if(m.app!=='northbit')throw new Error('not a backup');
+  const have=new Set(photos.map(p=>p.id));let added=0,skipped=0;
+  for(const x of m.photos){
+    if(have.has(x.id)){skipped++;continue}
+    const full=files.get(x.file),{thumb,ar}=await thumbOf(full);
+    // copy the bytes so the stored photo does not depend on the picked file
+    const blob=new Blob([await full.arrayBuffer()],{type:'image/jpeg'});
+    await DB.put({id:x.id,takenAt:x.takenAt,addedAt:x.addedAt,sig:x.sig,blob,thumb,ar});
+    photos.push({id:x.id,takenAt:x.takenAt,sig:x.sig,thumb,ar});added++;
+  }
+  return{added,skipped};
+}
+let bkFile=null;
+function openSheet(){
+  bkFile=null;$('#bkSave').hidden=true;$('#bkMake').hidden=false;$('#bkMake').disabled=!photos.length;
+  $('#bkMsg').textContent='사진 '+photos.length+'장 · 백업 파일은 iCloud Drive에 저장해 두세요';
+  $('#sheet').hidden=false;
+}
+$('#bkBtn').onclick=openSheet;
+$('#bkClose').onclick=()=>{$('#sheet').hidden=true;bkFile=null};
+$('#bkMake').onclick=async()=>{
+  $('#bkMake').disabled=true;$('#bkMsg').textContent='백업 파일 만드는 중…';
+  try{
+    bkFile=await makeBackup();
+    // the share sheet needs a fresh tap, so saving is a second button
+    $('#bkMake').hidden=true;$('#bkSave').hidden=false;
+    $('#bkMsg').textContent=bkFile.name+' · '+(bkFile.size/1048576).toFixed(1)+'MB';
+  }catch(e){console.error(e);$('#bkMsg').textContent='백업 파일을 만들지 못했어요';$('#bkMake').disabled=false}
+};
+$('#bkSave').onclick=async()=>{
+  if(!bkFile)return;
+  if(navigator.canShare&&navigator.canShare({files:[bkFile]})){
+    try{await navigator.share({files:[bkFile]})}catch(e){if(e.name!=='AbortError')toast('저장하지 못했어요')}
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(bkFile);a.download=bkFile.name;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+};
+$('#bkLoad').onclick=()=>$('#fBk').click();
+$('#fBk').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('#sheet').hidden=true;toast('복원 중…',60000);
+  try{
+    const r=await restoreBackup(f);render();
+    toast(r.added+'장 복원했어요'+(r.skipped?' · 이미 있는 '+r.skipped+'장 제외':''));
+  }catch(err){console.error(err);render();toast('복원하지 못했어요')}
+};
 
 /* ---------- toast ---------- */
 let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
