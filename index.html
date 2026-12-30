@@ -118,6 +118,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 
 /* backup sheet */
 #bkBtn{position:absolute;right:12px;top:calc(var(--sat) + 34px);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.7);z-index:4}
+#bkBtn[hidden]{display:none}
 #sheet{position:fixed;top:0;left:0;right:0;height:var(--H,100%);z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #sheet[hidden]{display:none}
 #sheet .box{width:100%;max-width:640px;background:var(--card);border-radius:28px 28px 0 0;padding:22px 16px calc(var(--sab) + 16px);display:flex;flex-direction:column;gap:10px}
@@ -133,8 +134,10 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
 .brow{display:block;width:100%;text-align:left;padding:20px 2px}
 .brow b{display:block;font-size:15px;font-weight:500;line-height:1.35}
 .brow .by{display:block;margin-top:3px;font-size:12px;color:var(--fg2)}
+#book{padding-top:0}
+.bkbar{position:sticky;top:0;z-index:3;margin:0 -16px;padding:calc(var(--sat) + 14px) 16px 12px;background:linear-gradient(180deg,#000 80%,rgba(0,0,0,0))}
 #bkBack{width:44px;height:44px;margin-left:-6px;border-radius:50%;display:grid;place-items:center}
-#book h2{font-size:22px;line-height:1.3;margin:12px 2px 0}
+#book h2{font-size:22px;line-height:1.3;margin:12px 2px 0}  /* 12 + 12 from the bar = 24 below the button */
 .bmeta{display:block;font-size:13px;color:var(--fg2);margin:4px 2px 32px}
 .card.hl{margin:0;padding:32px 2px;border-radius:0;background:none;border-top:1px solid #222227}
 .hl .date{display:block;padding:0;background:none;font-size:11px}
@@ -150,12 +153,12 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0}
   </section>
   <section class="screen" id="calendar" hidden>
     <div class="ctitle" id="cTitle"></div>
-    <button id="bkBtn" aria-label="백업"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <button id="bkBtn" aria-label="백업" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     <div id="cBody"></div>
   </section>
   <section class="screen" id="books" hidden><h2 class="btitle">Highlights</h2><div id="bList"></div></section>
   <section class="screen" id="book" hidden>
-    <button id="bkBack" class="glass" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button>
+    <div class="bkbar"><button id="bkBack" class="glass" aria-label="뒤로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg></button></div>
     <div id="bkBody"></div>
   </section>
   <nav id="tabs">
@@ -309,20 +312,13 @@ function byDay(){
   for(const p of sorted(false)){const d=sod(p.takenAt);if(!cur||cur.d!==d){cur={d,list:[]};groups.push(cur)}cur.list.push(p)}
   return groups;
 }
-// home: cards in two columns. A day with several photos is stacked ONLY when it lands in a slot:
-// row 1 left, row 3 right, row 6 left, row 10 right, ... (triangular rows, alternating sides).
-// Anywhere else its photos are shown one by one, like separate days.
-function stackSlot(k){
-  const row=Math.floor(k/2)+1,side=k%2; // side 0 = left, 1 = right
-  for(let n=1;;n++){const r=n*(n+1)/2;if(r>row)return false;if(r===row)return side===(n%2===1?0:1)}
-}
+// home: cards in two columns; photos taken on the same day are always stacked (the top three show).
 function renderGallery(){
   const b=$('#gBody');
   if(!photos.length){b.innerHTML='';return}
   const cells=[];
   for(const g of byDay()){
-    if(g.list.length>1&&stackSlot(cells.length))cells.push({stack:g.list.slice(0,3)});
-    else for(const p of g.list)cells.push({one:p});
+    cells.push(g.list.length>1?{stack:g.list.slice(0,3)}:{one:g.list[0]});
   }
   b.innerHTML='<div class="hgrid">'+cells.map(c=>{
     if(c.one)return `<button class="hc one" data-id="${c.one.id}"><img loading="lazy" src="${thumbUrl(c.one)}"></button>`;
